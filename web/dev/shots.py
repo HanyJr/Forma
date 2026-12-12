@@ -22,9 +22,10 @@ with sync_playwright() as p:
         tab(pg, 4); pg.locator('.chip, .btn', has_text='weight hasn’t moved').first.click() if pg.locator('.chip, .btn', has_text='weight hasn’t moved').count() else None
         pg.locator('.chat-input .input').first.fill('This exercise hurts my shoulder. Give me an alternative.'); pg.locator('.chat-input .btn').click(); pg.wait_for_timeout(600); save(pg, f'coach-{theme}')
         tab(pg, 0); pg.get_by_role('button', name='Start workout').click() if pg.get_by_role('button', name='Start workout').count() else pg.get_by_role('button', name='Train anyway').click()
-        pg.wait_for_timeout(700); save(pg, f'workout-{theme}')
+        pg.wait_for_timeout(700)
+        pg.locator('.overlay .seg button', has_text='Animated').first.click(); pg.wait_for_timeout(900); save(pg, f'workout-{theme}')
         pg.locator('.overlay .btn', has_text='How to').first.click(); pg.wait_for_timeout(500)
-        pg.locator('.seg button', has_text='Animated').first.click(); pg.wait_for_timeout(1300); save(pg, f'exercise-{theme}')
+        pg.locator('.overlay').last.locator('.seg button', has_text='Animated').first.click(); pg.wait_for_timeout(1300); save(pg, f'exercise-{theme}')
         ctx.close()
     ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, color_scheme='light')
     pg = ctx.new_page(); pg.goto(URL); pg.wait_for_timeout(300)

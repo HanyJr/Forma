@@ -13,6 +13,8 @@ export const Icon = {
   coach: () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h16v11H9l-5 4z" /><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" /></svg>,
   back: () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7" /></svg>,
   close: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>,
+  stretch: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2" /><path d="M4 9l8 2 8-2M12 11v5l-4 5M12 16l4 5" /></svg>,
+  flame: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z" /></svg>,
   play: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z" /></svg>,
   pause: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1" /><rect x="14" y="4.5" width="4" height="15" rx="1" /></svg>,
   replay: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5" /></svg>,
@@ -80,15 +82,15 @@ export function Ring({ value, max, size = 64, stroke = 7, color = 'var(--accent)
   return (
     <div style={{ position: 'relative', width: size + 'px', height: size + 'px' }}>
       <svg class="ring" width={size} height={size}>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.08)" stroke-width={stroke} fill="none" />
-        <circle cx={size / 2} cy={size / 2} r={r} stroke={color} stroke-width={stroke} fill="none" stroke-linecap="round" stroke-dasharray={`${c * k} ${c}`} />
+        <circle cx={size / 2} cy={size / 2} r={r} style={{ stroke: 'var(--fill)' }} stroke-width={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} style={{ stroke: color }} stroke-width={stroke} fill="none" stroke-linecap="round" stroke-dasharray={`${c * k} ${c}`} />
       </svg>
       <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>{children}</div>
     </div>
   );
 }
 
-export function LineChart({ points, height = 140, color = '#c6ff3d', points2, color2 = 'rgba(255,255,255,0.35)', unit = '' }: { points: { x: string; y: number }[]; points2?: { x: string; y: number }[]; height?: number; color?: string; color2?: string; unit?: string }) {
+export function LineChart({ points, height = 140, color = 'var(--accent)', points2, color2 = 'var(--dim2)', unit = '' }: { points: { x: string; y: number }[]; points2?: { x: string; y: number }[]; height?: number; color?: string; color2?: string; unit?: string }) {
   if (points.length < 2) return <div class="tiny" style={{ padding: '18px 0' }}>{t('Not enough data yet — it fills in as you log.')}</div>;
   const W = 340, H = height, pad = 26;
   const all = [...points, ...(points2 ?? [])];
@@ -103,12 +105,12 @@ export function LineChart({ points, height = 140, color = '#c6ff3d', points2, co
   const ticks = [lo + (hi - lo) * 0.15, (lo + hi) / 2, hi - (hi - lo) * 0.15];
   return (
     <svg class="chart" viewBox={`0 0 ${W} ${H}`}>
-      {ticks.map((t) => <g key={t}><line x1={pad} x2={W} y1={yi(t)} y2={yi(t)} stroke="rgba(255,255,255,0.06)" /><text x={0} y={yi(t) + 4} fill="#6b7385" font-size="10">{t.toFixed(t > 100 ? 0 : 1)}{unit}</text></g>)}
-      {points2 && <path d={path(points2)} fill="none" stroke={color2} stroke-width="1.5" stroke-dasharray="3 4" />}
-      <path d={path(points)} fill="none" stroke={color} stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
-      {points.map((p) => <circle key={p.x} cx={xi(p.x)} cy={yi(p.y)} r="2.6" fill={color} />)}
-      <text x={pad} y={H - 4} fill="#6b7385" font-size="10">{points[0].x.slice(5)}</text>
-      <text x={W - 34} y={H - 4} fill="#6b7385" font-size="10">{points[points.length - 1].x.slice(5)}</text>
+      {ticks.map((t) => <g key={t}><line x1={pad} x2={W} y1={yi(t)} y2={yi(t)} style={{ stroke: 'var(--line)' }} /><text x={0} y={yi(t) + 4} style={{ fill: 'var(--dim)' }} font-size="10">{t.toFixed(t > 100 ? 0 : 1)}{unit}</text></g>)}
+      {points2 && <path d={path(points2)} fill="none" style={{ stroke: color2 }} stroke-width="1.5" stroke-dasharray="3 4" />}
+      <path d={path(points)} fill="none" style={{ stroke: color }} stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      {points.map((p) => <circle key={p.x} cx={xi(p.x)} cy={yi(p.y)} r="3" style={{ fill: color }} />)}
+      <text x={pad} y={H - 4} style={{ fill: 'var(--dim)' }} font-size="10">{points[0].x.slice(5)}</text>
+      <text x={W - 34} y={H - 4} style={{ fill: 'var(--dim)' }} font-size="10">{points[points.length - 1].x.slice(5)}</text>
     </svg>
   );
 }

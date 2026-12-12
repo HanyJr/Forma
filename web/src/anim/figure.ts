@@ -181,12 +181,12 @@ export function sample(anim: Animation, time: number): { pose: SidePose | FrontP
 // ---------- drawing ----------
 export interface Theme { bg: string; bg2: string; floor: string; floorLine: string; body: string; bodyFar: string; skin: string; accent: string; accent2: string; metal: string; plate: string; text: string; pill: string; prop: string; prop2: string }
 export const DARK_THEME: Theme = {
-  bg: '#0c0c0e', bg2: '#1c1c1e', floor: 'rgba(255,255,255,0.07)', floorLine: 'rgba(255,255,255,0.18)', body: '#e9ebf0', bodyFar: '#7d828e', skin: '#c9ced8',
-  accent: '#30d158', accent2: '#40c8e0', metal: '#9aa0ab', plate: '#3a3d45', text: '#ffffff', pill: 'rgba(0,0,0,0.5)', prop: '#2c2e35', prop2: '#3a3d47',
+  bg: '#0C0A09', bg2: '#1C1917', floor: 'rgba(255,255,255,0.06)', floorLine: 'rgba(255,255,255,0.16)', body: '#E7E5E4', bodyFar: '#78716C', skin: '#D6D3D1',
+  accent: '#FF6B2C', accent2: '#60A5FA', metal: '#A8A29E', plate: '#44403C', text: '#ffffff', pill: 'rgba(0,0,0,0.55)', prop: '#292524', prop2: '#44403C',
 };
 export const LIGHT_THEME: Theme = {
-  bg: '#f2f2f7', bg2: '#ffffff', floor: 'rgba(0,0,0,0.06)', floorLine: 'rgba(0,0,0,0.14)', body: '#3c414d', bodyFar: '#a8adb8', skin: '#5b6170',
-  accent: '#28b54b', accent2: '#30b0c7', metal: '#8a909c', plate: '#2c2f37', text: '#1c1c1e', pill: 'rgba(255,255,255,0.9)', prop: '#d1d3da', prop2: '#bfc2ca',
+  bg: '#F4F3F1', bg2: '#ffffff', floor: 'rgba(0,0,0,0.06)', floorLine: 'rgba(0,0,0,0.14)', body: '#292524', bodyFar: '#A8A29E', skin: '#44403C',
+  accent: '#F25A16', accent2: '#2563EB', metal: '#8A847E', plate: '#292524', text: '#0C0A09', pill: 'rgba(255,255,255,0.9)', prop: '#D6D3D1', prop2: '#C4BFBA',
 };
 let ACTIVE: Theme = DARK_THEME;
 export function setAnimTheme(mode: 'light' | 'dark') { ACTIVE = mode === 'light' ? LIGHT_THEME : DARK_THEME; }

@@ -2,6 +2,8 @@
 
 <img src="docs/icon.svg" width="72" align="right" alt="Forma icon">
 
+**Watch the 1-minute film on the website.** Pulse design: dark-first, energy orange, with a matching light mode.
+
 An iPhone app that builds your training plan in the right order, shows every exercise (real video or animation), remembers every weight and tells you when to go up — with meals that fit you. English or Egyptian Arabic. Free, no account, no AI service, data stays on your phone.
 
 **Live demo and install guide:** https://hanyjr.github.io/Forma/

@@ -61,7 +61,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
           <div class="tiny mt12">{t('Exercise videos are embedded from their YouTube creators and need internet; animated demos work offline. This app gives general fitness guidance, not medical advice.')}</div>
         </div>
         <button class="btn block danger mt24" onClick={() => { if (confirm(t('Delete ALL data and start over? This cannot be undone.'))) { actions.resetAll(); onClose(); } }}>{t('Reset everything')}</button>
-        <div class="center mt16"><Brand size={36} /><div class="tiny mt8">{t('Version {v}', { v: '1.0.0' })} · {t('Your free personal trainer')}</div></div>
+        <div class="center mt16"><Brand size={36} /><div class="tiny mt8">{t('Version {v}', { v: __VERSION__ })} · {t('Your free personal trainer')}</div></div>
       </div>
     </div>
   );

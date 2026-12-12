@@ -28,7 +28,7 @@ export function ExerciseDetail({ exId, onClose, onSwap, slotType, slotKey }: { e
           <div class="grow"><div class="h-eyebrow">{t(ex.compound ? 'Compound' : 'Isolation')} · {t(['', 'Beginner-friendly', 'Intermediate', 'Advanced technique'][ex.level])}</div><div class="h3 en" style={{ fontSize: '19px' }}>{ex.name}</div></div>
         </div>
         <Demo ex={ex} />
-        {limitHit.length > 0 && <div class="card mt12" style={{ borderColor: 'rgba(255,181,71,0.4)' }}><div class="warn" style={{ fontWeight: 600 }}>{t('Heads up')}</div><div class="sub">{t('This exercise often bothers an area you marked as sensitive. Use light weight and a pain-free range, or swap it.')}</div></div>}
+        {limitHit.length > 0 && <div class="card mt12" style={{ boxShadow: 'inset 0 0 0 2px var(--warn)' }}><div class="warn" style={{ fontWeight: 600 }}>{t('Heads up')}</div><div class="sub">{t('This exercise often bothers an area you marked as sensitive. Use light weight and a pain-free range, or swap it.')}</div></div>}
 
         <div class="card mt12">
           <div class="grid2">

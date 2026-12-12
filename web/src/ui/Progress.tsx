@@ -88,7 +88,7 @@ export function Progress({ openExercise }: { openExercise: (id: string) => void 
             const pr = prs[id];
             return (
               <div class="card" key={id} onClick={() => openExercise(id)}>
-                <div class="row between"><div class="h3 en">{EX_BY_ID[id].name}</div>{pr && <span class="badge accent">🏆 {fmtKg(pr.bestWeight)} × {pr.bestWeightReps}</span>}</div>
+                <div class="row between"><div class="h3 en">{EX_BY_ID[id].name}</div>{pr && <span class="badge accent">PR {fmtKg(pr.bestWeight)} × {pr.bestWeightReps}</span>}</div>
                 <div class="tiny">{t('Estimated 1-rep max')}: {pr ? Math.round(pr.bestE1rm) : '–'} kg</div>
                 <LineChart points={tr.map((x) => ({ x: x.date, y: x.e1rm }))} />
               </div>

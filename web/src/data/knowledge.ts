@@ -28,6 +28,11 @@ export const SOURCES: Source[] = [
   { id: 'who2020', cite: 'Bull FC, et al. (2020). World Health Organization 2020 guidelines on physical activity and sedentary behaviour. Br J Sports Med 54:1451–1462.' },
   { id: 'behm2011', cite: 'Behm DG, Chaouachi A (2011). A review of the acute effects of static and dynamic stretching on performance. Eur J Appl Physiol 111(11):2633–2651.' },
   { id: 'herbert2011', cite: 'Herbert RD, de Noronha M, Kamper SJ (2011). Stretching to prevent or reduce muscle soreness after exercise. Cochrane Database Syst Rev (7):CD004577.' },
+  { id: 'maeo2023', cite: 'Maeo S, Wu Y, Huang M, et al. (2023). Triceps brachii hypertrophy is substantially greater after elbow extension training performed in the overhead versus neutral arm position. Eur J Sport Sci 23(7):1240–1250.', url: 'https://pubmed.ncbi.nlm.nih.gov/35819335/' },
+  { id: 'maeo2021', cite: 'Maeo S, Huang M, Wu Y, et al. (2021). Greater hamstrings muscle hypertrophy but similar damage protection after training at long versus short muscle lengths. Med Sci Sports Exerc 53(4):825–837.', url: 'https://pubmed.ncbi.nlm.nih.gov/33009197/' },
+  { id: 'kubo2019', cite: 'Kubo K, Ikebukuro T, Yata H (2019). Effects of squat training with different depths on lower limb muscle volumes. Eur J Appl Physiol 119:1933–1942.', url: 'https://link.springer.com/article/10.1007/s00421-019-04181-y' },
+  { id: 'kassiano2023', cite: 'Kassiano W, Costa B, Nunes JP, et al. (2023). Which ROMs lead to Rome? A systematic review of the effects of range of motion on muscle hypertrophy. J Strength Cond Res 37(5):1135–1144.', url: 'https://pubmed.ncbi.nlm.nih.gov/36662126/' },
+  { id: 'curls2025', cite: 'Distinct muscle growth and strength adaptations after preacher and incline biceps curls (2025). Int J Sports Med 46(5):334–343.', url: 'https://pubmed.ncbi.nlm.nih.gov/39809454/' },
   { id: 'nih-lactose', cite: 'NIDDK (NIH). Eating, Diet, & Nutrition for Lactose Intolerance — many people with lactose intolerance can tolerate small amounts; lactose-free milk and hard cheeses are commonly tolerated.', url: 'https://www.niddk.nih.gov/health-information/digestive-diseases/lactose-intolerance/eating-diet-nutrition' },
 ];
 
@@ -40,6 +45,9 @@ export const RULES: Rule[] = [
   { id: 'consistency', kind: 'evidence', text: 'Consistency and effort matter more than any specific program detail; the best program is the one you can stick to.', sources: ['acsm2026'] },
   { id: 'progressive', kind: 'evidence', text: 'Progressive overload — gradually increasing load, reps or sets over time — is required for continued progress.', sources: ['acsm2009', 'acsm2026'] },
   { id: 'rir', kind: 'evidence', text: 'Reps in reserve (RIR) is a practical, validated way to rate how hard a set was.', sources: ['zourdos2016'] },
+  { id: 'longLength', kind: 'evidence', text: 'Training muscles through a full range, with load in the stretched position, tends to build more muscle than training only in the shortened half. That is why Forma uses overhead triceps extensions, seated leg curls, incline curls and deep squats.', sources: ['kassiano2023', 'maeo2023', 'maeo2021', 'kubo2019', 'curls2025'] },
+  { id: 'isoCloser', kind: 'heuristic', text: 'Isolation lifts (curls, raises, extensions) are taken one rep closer to failure than big compound lifts: closer to failure means more growth, and small lifts carry less fatigue and injury risk.', sources: ['robinson2024', 'refalo2023'] },
+  { id: 'learning', kind: 'heuristic', text: 'Complete beginners spend their first two weeks a little lighter (about 4 reps in reserve) to learn technique before effort ramps up.', sources: ['acsm2026'] },
   { id: 'deload', kind: 'heuristic', text: 'Plan a lighter week every 4–6 weeks (about half the sets, easier effort). Evidence is mixed — a deload did not improve gains in one trial — so it is used here mainly to manage fatigue and joints.', sources: ['coleman2024'] },
   { id: 'order', kind: 'heuristic', text: 'Order exercises from big multi-joint lifts to smaller isolation work, and never train the same muscle group hard on back-to-back days.', sources: ['acsm2009'] },
   { id: 'doubleProg', kind: 'heuristic', text: 'Double progression: keep the weight until every set reaches the top of the rep range with good form, then add the smallest available increment.', sources: ['acsm2009'] },

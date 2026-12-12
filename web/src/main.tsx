@@ -1,3 +1,4 @@
+import { native } from './state/native';
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { setAnimLabels, setAnimTheme } from './anim/figure';
@@ -31,11 +32,12 @@ function useThemeAndLang(theme: string, lang: 'en' | 'ar') {
   }, []);
   const mode = theme === 'system' ? (sysDark ? 'dark' : 'light') : (theme as 'light' | 'dark');
   document.documentElement.dataset.theme = mode;
+  native.theme(mode === 'dark');
   setAnimTheme(mode);
   setLang(lang);
   setAnimLabels((s) => t(s), lang === 'ar');
   const meta = document.querySelector('meta[name=theme-color]');
-  meta?.setAttribute('content', mode === 'dark' ? '#000000' : '#f2f2f7');
+  meta?.setAttribute('content', mode === 'dark' ? '#000000' : '#F4F3F1');
   return mode;
 }
 

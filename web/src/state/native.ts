@@ -22,6 +22,8 @@ export const native = {
     if (!post({ type: 'haptic', style })) { try { navigator.vibrate?.(style === 'success' ? [60, 60, 60] : 40); } catch { /* */ } }
   },
   keepAwake: (on: boolean) => { post({ type: 'keepAwake', on }); },
+  /** Tell the iPhone shell which theme is showing so the status bar and edges match. */
+  theme: (dark: boolean) => { post({ type: 'theme', dark }); },
   scheduleRestEnd: (seconds: number, body: string) => { post({ type: 'notify', seconds, title: t('Rest over'), body }); },
   cancelRestEnd: () => { post({ type: 'cancelNotify' }); },
   share: (filename: string, text: string) => {

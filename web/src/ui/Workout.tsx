@@ -8,6 +8,7 @@ import { native } from '../state/native';
 import { actions, getState, useStore } from '../state/store';
 import type { WorkoutLog } from '../types';
 import { AnimThumb, fmtKg, fmtRest, Icon, Sheet, Stepper, toast } from './common';
+import { Demo } from './Demo';
 import { ExerciseDetail } from './ExerciseDetail';
 import { cooldown, warmup, warmupSets } from '../data/warmup';
 import { t } from '../i18n';
@@ -77,19 +78,21 @@ export function WorkoutPlayer({ onClose, onSaved }: { onClose: () => void; onSav
     <div class="overlay">
       <div class="app-bg" />
       <div class="screen no-tabs" style={{ paddingBottom: rest ? '120px' : undefined }}>
-        <div class="topbar">
-          <button class="icon-btn" aria-label={t('Go back')} onClick={onClose}><span class="flip"><Icon.back /></span></button>
+        <div class="wo-head">
+          <button class="icon-btn" aria-label={t('Close workout')} onClick={onClose}><Icon.close /></button>
           <div class="grow">
-            <div class="h-eyebrow">{t(plan.week.label, { n: plan.week.blockWeek, m: plan.week.blockLen - 1, rir: plan.week.rir })}</div>
-            <div class="h3" style={{ fontSize: '19px' }}>{t(SESSION_TITLE[w.sessionType])} · {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</div>
+            <div class="wo-title">{t(SESSION_TITLE[w.sessionType])}</div>
+            <div class="tiny"><span class="num">{Math.min(w.exercises.length, Math.max(1, open + 1))}/{w.exercises.length}</span> · <span class="num">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</span></div>
           </div>
-          <button class="btn small primary" onClick={() => setFinish(true)}>{t('Finish')}</button>
+          <button class="btn small" style={{ background: 'var(--text)', color: 'var(--bg)' }} onClick={() => setFinish(true)}>{t('Finish')}</button>
         </div>
-        <div class="bar mt8"><i style={{ width: `${(doneSets / Math.max(1, totalSets)) * 100}%` }} /></div>
-        <div class="tiny mt8">{t('{d}/{n} sets · tap ✓ after each set — the rest timer starts automatically.', { d: doneSets, n: totalSets })}</div>
-        <div class="card mt12 tap" onClick={() => setRoutine('warmup')} style={w.warmupDone ? { opacity: 0.6 } : undefined}>
-          <div class="row between"><div><div class="h3">🔥 {t('Warm-up')}</div><div class="tiny">{t('5 min · light cardio + dynamic moves')}</div></div>{w.warmupDone ? <span class="badge accent">✓</span> : <span class="link">{t('Open')}</span>}</div>
-        </div>
+        <div class="wo-progress"><i style={{ width: `${(doneSets / Math.max(1, totalSets)) * 100}%` }} /></div>
+        <div class="tiny">{t(plan.week.label, { n: plan.week.blockWeek, m: plan.week.blockLen - 1, rir: plan.week.rir })}</div>
+        <div class="tiny">{t('{d}/{n} sets · tap ✓ after each set — the rest timer starts automatically.', { d: doneSets, n: totalSets })}</div>
+        <button class="ex-card mt12 row between" style={{ width: '100%', textAlign: 'start', ...(w.warmupDone ? { opacity: 0.6 } : {}) }} onClick={() => setRoutine('warmup')}>
+          <div class="row"><span class="num-dot" style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}><Icon.flame /></span><div><div class="h3">{t('Warm-up')}</div><div class="tiny">{t('5 min · light cardio + dynamic moves')}</div></div></div>
+          {w.warmupDone ? <span class="badge accent">✓</span> : <span class="link">{t('Open')}</span>}
+        </button>
 
         {w.exercises.map((e, ei) => {
           const ex = EX_BY_ID[e.exerciseId];
@@ -107,11 +110,12 @@ export function WorkoutPlayer({ onClose, onSaved }: { onClose: () => void; onSav
             status === 'pain' ? <span class="badge bad">{t('Easy · pain last time')}</span> :
             isFirst ? <span class="badge">{t('First time')}</span> : <span class="badge">{t('Same weight · beat your reps')}</span>;
           return (
-            <div class={`card mt12 ${allDone ? '' : ''}`} key={ei} style={allDone ? { opacity: 0.75 } : undefined}>
+            <div class={`ex-card mt12 ${isOpen ? 'open' : ''}`} key={ei} style={allDone && !isOpen ? { opacity: 0.7 } : undefined}>
+              {isOpen && <div style={{ marginBottom: '12px' }}><Demo ex={ex} compact /></div>}
               <div class="row" onClick={() => setOpen(isOpen ? -1 : ei)}>
-                <div class="ex-thumb"><AnimThumb ex={ex} live={isOpen} /></div>
+                {!isOpen && <div class="ex-thumb"><AnimThumb ex={ex} /></div>}
                 <div class="grow">
-                  <div class="en" style={{ fontWeight: 600 }}>{ex.name}</div>
+                  <div class={isOpen ? 'ex-name en' : 'en'} style={isOpen ? undefined : { fontWeight: 700 }}>{ex.name}</div>
                   <div class="tiny"><span class="num">{e.target.sets} × {e.target.repLo}–{e.target.repHi}{ex.timed ? 's' : ''}</span> · {t('rest')} <span class="num">{fmtRest(e.target.rest)}</span> · {t('leave {r} in reserve', { r: e.target.rir })}</div>
                   <div class="row mt8 wrap" style={{ gap: '6px' }}>{badge}{allDone && <span class="badge teal">{t('Done ✓')}</span>}</div>
                 </div>
@@ -127,8 +131,8 @@ export function WorkoutPlayer({ onClose, onSaved }: { onClose: () => void; onSav
                     <div class="tiny mt8">{t('Warm-up sets first')}: <span class="num">{warmupSets(e.sets[0].weight, ex.load.kind === 'dumbbell').map((x) => `${fmtKg(x.weight)} × ${x.reps}`).join(' → ')}</span></div>
                   )}
                   {isFirst && ex.load.kind !== 'bodyweight' && !e.sets.some((s) => s.done) && (
-                    <div class="card mt12" style={{ background: 'rgba(198,255,61,0.07)', borderColor: 'rgba(198,255,61,0.3)' }}>
-                      <div style={{ fontWeight: 600 }}>{t('What weight are you using?')}</div>
+                    <div class="card mt12" style={{ background: 'var(--accent-soft)' }}>
+                      <div style={{ fontWeight: 700 }}>{t('What weight are you using?')}</div>
                       <div class="tiny mt8">{t('Suggested start: {w}{per}. Change it to what you actually lift — the app saves it and tells you when to go up.', { w: fmtKg(e.target.weight), per: ex.load.perHand ? t(' per dumbbell') : '' })}</div>
                       <div class="row between mt12">
                         <Stepper value={e.sets[0].weight} step={ex.load.kind === 'dumbbell' ? (e.sets[0].weight >= 10 ? 2.5 : 1) : 2.5} onChange={(v) => actions.updateSet(ei, 0, { weight: v })} fmt={(v) => `${v} kg`} />
@@ -145,15 +149,15 @@ export function WorkoutPlayer({ onClose, onSaved }: { onClose: () => void; onSav
                   </div>
                   {e.sets.map((s, si) => (
                     <div key={si}>
-                      <div class={`set-grid set-row ${s.done ? 'done' : ''}`} style={{ marginTop: '8px' }}>
-                        <span class="num-dot">{si + 1}</span>
+                      <div class={`set-grid set-row ${s.done ? 'done' : ''} ${!s.done && e.sets.findIndex((x) => !x.done) === si ? 'cur' : ''}`} style={{ marginTop: '6px' }}>
+                        <span class="idx">{si + 1}</span>
                         <input class="num-in" inputMode="decimal" value={s.weight} onChange={(ev) => actions.updateSet(ei, si, { weight: parseFloat((ev.target as HTMLInputElement).value.replace(',', '.')) || 0 })} />
                         <input class="num-in" inputMode="numeric" value={s.reps} onChange={(ev) => actions.updateSet(ei, si, { reps: parseInt((ev.target as HTMLInputElement).value) || 0 })} />
                         <select class="rir-sel" value={s.failed ? 'F' : s.rir ?? ''} onChange={(ev) => { const v = (ev.target as HTMLSelectElement).value; actions.updateSet(ei, si, { rir: v === '' ? undefined : Number(v) }); }}>
                           <option value="">RIR</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4+</option>
                           {s.failed && <option value="F">✗</option>}
                         </select>
-                        <button class={`check ${s.done ? 'on' : ''}`} onClick={() => completeSet(ei, si)}><Icon.check /></button>
+                        <button class={`check ${s.done ? 'on' : ''}`} aria-label={t('Set {n} done', { n: si + 1 })} aria-pressed={s.done} onClick={() => completeSet(ei, si)}><Icon.check /></button>
                       </div>
                       {!s.done && <button class="link" style={{ marginInlineStart: '36px', marginTop: '4px', fontSize: '13px' }} onClick={() => setFail({ ei, si })}>{t('Couldn’t finish this set?')}</button>}
                       {s.failed && <div class="tiny warn" style={{ marginInlineStart: '36px', marginTop: '4px' }}>{t('Stopped at rep {r}', { r: s.reps })}</div>}
@@ -169,19 +173,23 @@ export function WorkoutPlayer({ onClose, onSaved }: { onClose: () => void; onSav
             </div>
           );
         })}
-        <div class="card mt12 tap" onClick={() => setRoutine('cooldown')} style={w.cooldownDone ? { opacity: 0.6 } : undefined}>
-          <div class="row between"><div><div class="h3">🧘 {t('Cool-down stretch')}</div><div class="tiny">{t('5 min · for the muscles you trained')}</div></div>{w.cooldownDone ? <span class="badge accent">✓</span> : <span class="link">{t('Open')}</span>}</div>
-        </div>
+        <button class="ex-card mt12 row between" style={{ width: '100%', textAlign: 'start', ...(w.cooldownDone ? { opacity: 0.6 } : {}) }} onClick={() => setRoutine('cooldown')}>
+          <div class="row"><span class="num-dot" style={{ background: 'rgba(59,130,246,.16)', color: 'var(--blue)' }}><Icon.stretch /></span><div><div class="h3">{t('Cool-down stretch')}</div><div class="tiny">{t('5 min · for the muscles you trained')}</div></div></div>
+          {w.cooldownDone ? <span class="badge accent">✓</span> : <span class="link">{t('Open')}</span>}
+        </button>
         <button class="btn block primary mt24" onClick={() => setFinish(true)}>{t('Finish workout')}</button>
         <button class="btn block ghost mt8 danger" onClick={() => { if (confirm(t('Discard this workout? Nothing will be saved.'))) { actions.discardWorkout(); onClose(); } }}>{t('Discard workout')}</button>
       </div>
 
       {rest && (
-        <div class="rest-bar">
-          <div class="t">{Math.max(0, Math.ceil((rest.end - now) / 1000)) >= 60 ? `${Math.floor(Math.ceil((rest.end - now) / 1000) / 60)}:${String(Math.ceil((rest.end - now) / 1000) % 60).padStart(2, '0')}` : `0:${String(Math.max(0, Math.ceil((rest.end - now) / 1000))).padStart(2, '0')}`}</div>
-          <div class="grow"><div class="tiny">{t('REST')}</div><div style={{ fontSize: '13px', fontWeight: 650 }}>{rest.label}</div><div class="bar mt8"><i style={{ width: `${100 - ((rest.end - now) / (rest.total * 1000)) * 100}%` }} /></div></div>
+        <div class="rest-bar" role="timer" aria-live="off">
+          <div class="grow">
+            <div class="lbl">{t('Rest')}</div>
+            <div class="t">{(() => { const sec = Math.max(0, Math.ceil((rest.end - now) / 1000)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; })()}</div>
+            <div class="tiny" style={{ fontWeight: 600, marginTop: '2px' }}>{rest.label}</div>
+          </div>
           <button class="btn small" onClick={() => { setRest({ ...rest, end: rest.end + 30000, total: rest.total + 30 }); native.scheduleRestEnd(Math.ceil((rest.end + 30000 - Date.now()) / 1000), rest.label); }}>+30s</button>
-          <button class="btn small" onClick={() => { setRest(null); native.cancelRestEnd(); }}>{t('Skip')}</button>
+          <button class="btn small dark" onClick={() => { setRest(null); native.cancelRestEnd(); }}>{t('Skip')}</button>
         </div>
       )}
 
@@ -281,8 +289,8 @@ export function WorkoutSummary({ saved, onDone }: { saved: WorkoutLog; onDone: (
   const next = buildSession(saved.sessionType, { ...st, active: null }, saved.date).exercises.filter((x) => saved.exercises.some((e) => e.exerciseId === x.exercise.id && e.sets.some((s) => s.done)));
   return (
     <Sheet onClose={onDone}>
-      <div class="center"><div class="h1 pr-pop">{t('Workout saved 🎉')}</div><div class="sub">{t('{s} sets · {v} kg total volume · {m} min', { s: done, v: Math.round(vol), m: Math.max(1, Math.round(((saved.finishedAt ?? Date.now()) - saved.startedAt) / 60000)) })}</div></div>
-      {prs.length > 0 && <div class="card hero mt16 pr-pop"><div class="h3">🏆 {t('New personal record')}</div><ul class="clean">{prs.map((id) => <li><span class="en">{EX_BY_ID[id].name}</span> — {t('est. max')} {Math.round(Math.max(...saved.exercises.find((e) => e.exerciseId === id)!.sets.filter((s) => s.done).map((s) => e1rm(s.weight, s.reps))))} kg</li>)}</ul></div>}
+      <div class="center"><div class="h1 pr-pop">{t('Workout saved')}</div><div class="sub">{t('{s} sets · {v} kg total volume · {m} min', { s: done, v: Math.round(vol), m: Math.max(1, Math.round(((saved.finishedAt ?? Date.now()) - saved.startedAt) / 60000)) })}</div></div>
+      {prs.length > 0 && <div class="card hero mt16 pr-pop"><div class="h3">{t('New personal record')}</div><ul class="clean">{prs.map((id) => <li><span class="en">{EX_BY_ID[id].name}</span> — {t('est. max')} {Math.round(Math.max(...saved.exercises.find((e) => e.exerciseId === id)!.sets.filter((s) => s.done).map((s) => e1rm(s.weight, s.reps))))} kg</li>)}</ul></div>}
       <div class="h2">{t('Next time')}</div>
       <div class="card">
         {next.map((x) => (

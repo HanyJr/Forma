@@ -121,16 +121,18 @@ with sync_playwright() as p:
 
     # --- nutrition: remove a food, swap a food, edit shake
     tab(pg, 2)
-    pg.locator('.food-row, .tap', has_text='Whole eggs').first.click(); pg.wait_for_timeout(300); shot(pg, '14_food_sheet')
+    row = pg.locator('.food-row').first
+    fname = row.locator('div').first.inner_text().split('\n')[0].strip()
+    row.click(); pg.wait_for_timeout(300); shot(pg, '14_food_sheet')
     btn(pg, 'I don’t eat this — remove it').click(); pg.wait_for_timeout(400)
-    st = state(pg); ok('egg' in st['profile']['excludedFoods'], 'removing eggs saves the exclusion')
-    ok(pg.locator('.food-row, .tap', has_text='Whole eggs').count() == pg.get_by_text('instead of Whole eggs').count(), 'eggs replaced in the meal plan (only the "instead of" note remains)')
-    shot(pg, '15_no_eggs')
+    st = state(pg); ok(len(st['profile']['excludedFoods']) >= 1, f'removing "{fname}" saves the exclusion')
+    ok(pg.locator('.food-row', has_text=fname).count() == pg.locator('.food-row', has_text='instead of ' + fname).count(), f'"{fname}" replaced everywhere in the plan')
+    shot(pg, '15_removed')
     if btn(pg, 'Edit shake amounts').count():
         btn(pg, 'Edit shake amounts').first.click(); pg.wait_for_timeout(300); shot(pg, '16_shake')
         btn(pg, 'Save shake').click(); pg.wait_for_timeout(300)
     pg.locator('.seg button', has_text='Grocery').click(); pg.wait_for_timeout(300); shot(pg, '17_grocery')
-    ok(pg.locator('text=Whole eggs').count() == 0, 'grocery list respects removed foods')
+    ok(pg.locator('.food-row', has_text=fname).count() == 0, 'grocery list respects removed foods')
 
     # --- plan: switch split to PPL and back
     tab(pg, 1)

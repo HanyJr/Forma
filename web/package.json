@@ -1,6 +1,6 @@
 {
   "name": "forma",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "",
   "main": "index.js",
   "directories": {
@@ -16,6 +16,9 @@
     "preact": "^10.29.8"
   },
   "devDependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/cairo": "^5.3.1",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2",

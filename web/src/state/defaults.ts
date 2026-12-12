@@ -21,6 +21,6 @@ export function defaultProfile(): Profile {
 export function emptyState(): AppState {
   return {
     version: 1, profile: null, programStart: isoDate(), seq: 0, swaps: {}, workouts: [], active: null,
-    weights: [], measures: [], checks: [], proposals: [], reviews: [], chat: [], dismissedTips: [], media: 'real', theme: 'system', lang: 'en', warmupPref: true,
+    weights: [], measures: [], checks: [], proposals: [], reviews: [], chat: [], dismissedTips: [], media: 'real', theme: 'dark', lang: 'en', warmupPref: true,
   };
 }

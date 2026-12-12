@@ -88,43 +88,45 @@ export const SESSION_FOCUS: Record<SessionType, string> = {
 // Session templates (slots in the order they are performed: big → small)
 // ---------------------------------------------------------------------------
 export type Role = 'main' | 'secondary' | 'accessory';
-interface Slot { key: string; role: Role; options: string[] }
+// focus: a muscle that matters most for looking bigger (chest, side delts, arms, calves) gets an extra set
+interface Slot { key: string; role: Role; options: string[]; focus?: boolean }
 
 const SLOTS: Record<SessionType, Slot[]> = {
   upperA: [
-    { key: 'hpush', role: 'main', options: ['bench-press', 'db-bench', 'machine-press', 'push-up'] },
+    { key: 'hpush', role: 'main', options: ['bench-press', 'db-bench', 'machine-press', 'push-up'], focus: true },
     { key: 'hpull', role: 'main', options: ['barbell-row', 'chest-supported-row', 'seated-cable-row', 'db-row', 'inverted-row'] },
     { key: 'vpush', role: 'secondary', options: ['db-shoulder-press', 'ohp', 'pike-push-up'] },
     { key: 'vpull', role: 'secondary', options: ['lat-pulldown', 'pull-up', 'chin-up', 'inverted-row'] },
-    { key: 'side', role: 'accessory', options: ['lateral-raise', 'cable-lateral-raise'] },
-    { key: 'triceps', role: 'accessory', options: ['triceps-pushdown', 'skull-crusher', 'overhead-triceps', 'close-grip-bench', 'dips'] },
-    { key: 'biceps', role: 'accessory', options: ['db-curl', 'barbell-curl', 'hammer-curl'] },
+    { key: 'side', role: 'accessory', options: ['lateral-raise', 'cable-lateral-raise'], focus: true },
+    { key: 'triceps', role: 'accessory', options: ['overhead-triceps', 'skull-crusher', 'triceps-pushdown', 'close-grip-bench', 'dips'], focus: true },
+    { key: 'biceps', role: 'accessory', options: ['db-curl', 'barbell-curl', 'hammer-curl'], focus: true },
   ],
   upperB: [
     { key: 'vpull', role: 'main', options: ['pull-up', 'lat-pulldown', 'chin-up', 'inverted-row'] },
     { key: 'hpush', role: 'main', options: ['incline-db-press', 'machine-press', 'db-bench', 'push-up'] },
     { key: 'hpull', role: 'secondary', options: ['seated-cable-row', 'chest-supported-row', 'db-row', 'inverted-row'] },
-    { key: 'chest', role: 'accessory', options: ['cable-fly', 'dips', 'push-up'] },
-    { key: 'side', role: 'accessory', options: ['cable-lateral-raise', 'lateral-raise'] },
+    { key: 'chest', role: 'accessory', options: ['cable-fly', 'dips', 'push-up'], focus: true },
+    { key: 'side', role: 'accessory', options: ['cable-lateral-raise', 'lateral-raise'], focus: true },
     { key: 'rear', role: 'accessory', options: ['face-pull', 'rear-delt-fly', 'band-pull-apart'] },
-    { key: 'triceps', role: 'accessory', options: ['overhead-triceps', 'triceps-pushdown', 'skull-crusher'] },
-    { key: 'biceps', role: 'accessory', options: ['incline-curl', 'hammer-curl', 'db-curl'] },
+    { key: 'triceps', role: 'accessory', options: ['skull-crusher', 'overhead-triceps', 'triceps-pushdown'], focus: true },
+    { key: 'biceps', role: 'accessory', options: ['incline-curl', 'hammer-curl', 'db-curl'], focus: true },
   ],
   lowerA: [
     { key: 'squat', role: 'main', options: ['back-squat', 'goblet-squat', 'leg-press', 'front-squat', 'bodyweight-squat'] },
     { key: 'hinge', role: 'main', options: ['rdl', 'db-rdl', 'hip-thrust', 'glute-bridge'] },
     { key: 'lunge', role: 'secondary', options: ['bulgarian-split-squat', 'walking-lunge', 'reverse-lunge', 'step-up', 'leg-press'] },
     { key: 'ham', role: 'accessory', options: ['leg-curl-seated', 'leg-curl-lying', 'db-rdl'] },
-    { key: 'calf', role: 'accessory', options: ['standing-calf-raise', 'seated-calf-raise'] },
+    { key: 'calf', role: 'accessory', options: ['standing-calf-raise', 'seated-calf-raise'], focus: true },
+    { key: 'side', role: 'accessory', options: ['lateral-raise', 'cable-lateral-raise'], focus: true },
     { key: 'core', role: 'accessory', options: ['hanging-knee-raise', 'cable-crunch', 'dead-bug', 'plank'] },
   ],
   lowerB: [
-    { key: 'hinge', role: 'main', options: ['deadlift', 'rdl', 'db-rdl', 'hip-thrust'] },
-    { key: 'squat', role: 'main', options: ['leg-press', 'front-squat', 'goblet-squat', 'back-squat', 'bodyweight-squat'] },
+    // squat pattern first: lower A already opens with the hip hinge
+    { key: 'squat', role: 'main', options: ['leg-press', 'back-squat', 'front-squat', 'goblet-squat', 'bodyweight-squat'] },
     { key: 'glute', role: 'secondary', options: ['hip-thrust', 'glute-bridge'] },
     { key: 'quad', role: 'accessory', options: ['leg-extension', 'reverse-lunge', 'step-up'] },
-    { key: 'ham', role: 'accessory', options: ['leg-curl-lying', 'leg-curl-seated'] },
-    { key: 'calf', role: 'accessory', options: ['seated-calf-raise', 'standing-calf-raise'] },
+    { key: 'ham', role: 'accessory', options: ['leg-curl-seated', 'leg-curl-lying'] },
+    { key: 'calf', role: 'accessory', options: ['seated-calf-raise', 'standing-calf-raise'], focus: true },
     { key: 'core', role: 'accessory', options: ['pallof-press', 'plank', 'side-plank', 'dead-bug'] },
   ],
   push: [
@@ -185,10 +187,14 @@ const SLOTS: Record<SessionType, Slot[]> = {
 
 export function slotKey(type: SessionType, key: string) { return `${type}.${key}`; }
 
+const BODYWEIGHT_GATED = ['pull-up', 'chin-up', 'dips'];
+
 export function exerciseAllowed(ex: Exercise, p: Profile, strict = true): boolean {
   if (!ex.equipment.every((e) => p.equipment.includes(e))) return false;
   if (strict && ex.avoid.some((l) => p.limitations.includes(l))) return false;
   if (strict && p.experience === 'beginner' && ex.level === 3) return false;
+  // most beginners can't do strict bodyweight pull-ups or dips yet: start with the machine versions
+  if (strict && p.experience === 'beginner' && BODYWEIGHT_GATED.includes(ex.id)) return false;
   return true;
 }
 
@@ -218,9 +224,11 @@ export function weekInfo(state: Pick<AppState, 'programStart' | 'forceDeloadWeek
   const blockLen = p.experience === 'beginner' ? 6 : 5;
   const blockWeek = ((week - 1) % blockLen) + 1;
   const isDeload = blockWeek === blockLen || state.forceDeloadWeek === week;
+  // beginners: the very first two weeks are a learning phase — lighter, smooth reps, technique first
+  const learning = p.experience === 'beginner' && week <= 2;
   const rirByWeek = p.experience === 'beginner' ? [3, 3, 2, 2, 2] : [3, 2, 2, 1];
-  const rir = isDeload ? 4 : rirByWeek[Math.min(blockWeek - 1, rirByWeek.length - 1)];
-  const label = isDeload ? 'Deload week — lighter on purpose' : 'Week {n} of {m} · stop {rir} reps short of failure';
+  const rir = isDeload ? 4 : learning ? 4 : rirByWeek[Math.min(blockWeek - 1, rirByWeek.length - 1)];
+  const label = isDeload ? 'Deload week — lighter on purpose' : learning ? 'Learning week {n} of 2 · smooth reps, stop {rir} short' : 'Week {n} of {m} · stop {rir} reps short of failure';
   return { week, blockWeek, blockLen, isDeload, rir, label };
 }
 
@@ -245,12 +253,13 @@ export function prescription(goal: Goal, role: Role, ex: Exercise): Prescription
   return r;
 }
 
-function baseSets(role: Role, p: Profile, split: SplitKind): number {
+function baseSets(role: Role, p: Profile, split: SplitKind, focus = false): number {
   const exp = p.experience;
   let s = role === 'main' ? (exp === 'beginner' ? 3 : 4) : role === 'secondary' ? 3 : exp === 'beginner' ? 2 : 3;
   // PPL on fewer than 6 days hits each muscle less often, so each session carries a little more volume
   if (split === 'ppl' && p.trainingDays.length < 6 && role !== 'main') s += 1;
-  return s;
+  if (focus && (role === 'accessory' || exp === 'beginner')) s += 1;
+  return Math.min(s, 4);
 }
 
 // ---------------------------------------------------------------------------
@@ -341,9 +350,11 @@ export function buildSession(type: SessionType, state: AppState, date: string): 
     used.add(exId);
     const ex = EX_BY_ID[exId];
     const pr = prescription(p.goal, slot.role, ex);
-    let sets = Math.max(1, Math.round(baseSets(slot.role, p, split) * (p.volumeAdjust || 1)));
+    let sets = Math.max(1, Math.round(baseSets(slot.role, p, split, slot.focus) * (p.volumeAdjust || 1)));
     if (wk.isDeload) sets = Math.max(1, Math.ceil(sets / 2));
-    const rir = slot.role === 'main' && p.goal === 'strength' ? Math.max(1, wk.rir) : wk.rir;
+    // Isolation lifts are low-risk, so they go one rep closer to failure than the big lifts (not in learning or deload weeks)
+    const iso = slot.role === 'accessory' && !ex.compound && wk.rir <= 3;
+    const rir = slot.role === 'main' && p.goal === 'strength' ? Math.max(1, wk.rir) : iso ? Math.max(0, wk.rir - 1) : wk.rir;
     const prog = progressionFor(ex, state, { sets, repLo: pr.repLo, repHi: pr.repHi, rir }, wk.isDeload);
     out.push({
       slot: sk, slotLocal: slot.key, role: slot.role, exercise: ex, sets, repLo: pr.repLo, repHi: pr.repHi, rir, rest: pr.rest,
@@ -444,3 +455,20 @@ export function weeklyVolume(state: AppState, date: string): Record<Group, numbe
 }
 
 export { isoDate };
+
+/** Training streak: workouts in a row without missing a planned training day (rest days never break it). */
+export function trainingStreak(state: AppState, today: string): number {
+  const p = state.profile;
+  if (!p) return 0;
+  const doneDates = new Set(state.workouts.filter((w) => !w.skipped).map((w) => w.date));
+  let streak = 0;
+  for (let i = 0; i < 400; i++) {
+    const d = addDays(today, -i);
+    const dow = new Date(d + 'T12:00:00').getDay();
+    if (doneDates.has(d)) { streak++; continue; }
+    if (i === 0) continue; // today isn't over yet
+    if (p.trainingDays.includes(dow)) break;
+    if (state.programStart && d < state.programStart) break;
+  }
+  return streak;
+}

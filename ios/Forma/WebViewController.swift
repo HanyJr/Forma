@@ -17,7 +17,7 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKNavig
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor.systemGroupedBackground
+        view.backgroundColor = UIColor.black
 
         let contentController = WKUserContentController()
         contentController.add(self, name: "forma")
@@ -32,8 +32,8 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKNavig
         webView = WKWebView(frame: view.bounds, configuration: config)
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         webView.isOpaque = false
-        webView.backgroundColor = UIColor.systemGroupedBackground
-        webView.scrollView.backgroundColor = UIColor.systemGroupedBackground
+        webView.backgroundColor = UIColor.black
+        webView.scrollView.backgroundColor = UIColor.black
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.bounces = false
         webView.allowsBackForwardNavigationGestures = false
@@ -80,6 +80,16 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKNavig
             case "light": UIImpactFeedbackGenerator(style: .light).impactOccurred()
             case "heavy": UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
             default: UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            }
+        case "theme":
+            let dark = (body["dark"] as? Bool) ?? true
+            DispatchQueue.main.async {
+                self.overrideUserInterfaceStyle = dark ? .dark : .light
+                let bg: UIColor = dark ? .black : UIColor(red: 0.957, green: 0.953, blue: 0.945, alpha: 1)
+                self.view.backgroundColor = bg
+                self.webView.backgroundColor = bg
+                self.webView.scrollView.backgroundColor = bg
+                self.setNeedsStatusBarAppearanceUpdate()
             }
         case "keepAwake":
             UIApplication.shared.isIdleTimerDisabled = (body["on"] as? Bool) ?? false

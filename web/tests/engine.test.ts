@@ -56,7 +56,7 @@ describe('program', () => {
   it('weekly volume ≥ ~10 sets for major muscles on upper/lower', () => {
     const v = weeklyVolume(mk(), '2026-12-12');
     console.log(v);
-    for (const g of ['chest', 'back', 'quads'] as const) expect(v[g]).toBeGreaterThanOrEqual(8);
+    for (const g of ['chest', 'back', 'quads', 'sideDelts', 'biceps', 'triceps'] as const) expect(v[g]).toBeGreaterThanOrEqual(10);
     const s2 = mk(); s2.profile!.experience = 'intermediate';
     const v2 = weeklyVolume(s2, '2026-12-12'); console.log('inter', v2);
     for (const g of ['chest', 'back', 'quads'] as const) expect(v2[g]).toBeGreaterThanOrEqual(10);

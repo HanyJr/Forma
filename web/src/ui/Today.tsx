@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'preact/hooks';
 import { EX_BY_ID } from '../data/exercises';
 import { cooldown, warmup } from '../data/warmup';
-import { DOW_LONG, prettyDate } from '../engine/dates';
+import { addDays, DOW_LONG, prettyDate } from '../engine/dates';
 import { targets } from '../engine/nutrition';
-import { buildSession, SESSION_FOCUS, SESSION_TITLE, todayPlan, weekSchedule } from '../engine/program';
+import { buildSession, SESSION_FOCUS, SESSION_TITLE, todayPlan, trainingStreak, weekSchedule } from '../engine/program';
+import { weightTrend } from '../engine/review';
 import { comma, t } from '../i18n';
 import { actions, today, useStore } from '../state/store';
 import { AnimThumb, fmtKg, Icon, Sheet, Stepper } from './common';
@@ -30,42 +31,119 @@ export function Today({ openWorkout, openExercise, openSettings, goTab }: { open
   const hour = new Date().getHours();
   const greet = hour < 12 ? t('Good morning') : hour < 18 ? t('Good afternoon') : t('Good evening');
 
+  const streak = trainingStreak(st, d);
+  const weekTrain = sched.filter((x) => x.type);
+  const weekDone = weekTrain.filter((x) => x.done).length;
+  const ringPct = weekTrain.length ? weekDone / weekTrain.length : 0;
+  const trend = weightTrend(st);
+  const lastW = trend[trend.length - 1];
+  const weekAgo = trend.filter((x) => x.date <= addDays(d, -7)).pop();
+  const wDelta = lastW && weekAgo ? Math.round((lastW.avg - weekAgo.avg) * 10) / 10 : null;
+  const ups = session?.exercises.filter((e) => e.status === 'increase') ?? [];
+
   return (
     <div class="screen">
-      <div class="row between">
-        <div class="h-eyebrow">{t(DOW_LONG[new Date().getDay()])} · {prettyDate(d)}</div>
-        <button class="icon-btn" onClick={openSettings} aria-label={t('Settings')}><Icon.gear /></button>
+      <div class="today-top">
+        <div class="grow">
+          <div class="h-eyebrow">{t(DOW_LONG[new Date().getDay()])} · {prettyDate(d)}</div>
+          <div class="h1" style={{ marginBottom: 0 }}>{greet}{p.name ? comma() + p.name : ''}</div>
+        </div>
+        <div class="row" style={{ gap: '8px' }}>
+          {streak > 0 && <div class="streak" aria-label={t('{n} workout streak', { n: streak })}><span class="accent" style={{ display: 'inline-flex', color: 'var(--accent)' }}><Icon.flame /></span><b>{streak}</b><span>{t('streak')}</span></div>}
+          <button class="icon-btn" onClick={openSettings} aria-label={t('Settings')}><Icon.gear /></button>
+        </div>
       </div>
-      <div class="h1">{greet}{p.name ? comma() + p.name : ''}</div>
 
       {st.active ? (
-        <div class="card hero mt12 tap" onClick={openWorkout}>
+        <div class="card hero mt16 tap" onClick={openWorkout}>
           <div class="h-eyebrow">{t('In progress')}</div>
-          <div class="h3 mt8" style={{ fontSize: '20px' }}>{t(SESSION_TITLE[st.active.sessionType])}</div>
-          <button class="btn primary block mt12">{t('Continue workout')}</button>
+          <div class="hero-title">{t(SESSION_TITLE[st.active.sessionType])}</div>
+          <button class="btn primary block mt16"><Icon.play />{t('Continue workout')}</button>
         </div>
       ) : tp.doneToday ? (
-        <div class="card hero mt12">
-          <div class="h3" style={{ fontSize: '20px' }}>{t('Workout done today ✓')}</div>
+        <div class="card hero mt16">
+          <div class="h-eyebrow">{t('Workout done today ✓')}</div>
+          <div class="hero-title">{t('Nice work')}</div>
           <div class="sub mt8">{t('Great work. Eat your targets, sleep 7–9 hours — that is when the muscle is built.')}</div>
           {nextDay && nextDay.date > d && <div class="tiny mt8">{t('Next: {s} on {d}', { s: t(SESSION_TITLE[nextDay.type!]), d: prettyDate(nextDay.date) })}</div>}
           {st.workouts[st.workouts.length - 1] && <button class="btn small mt12" onClick={() => setRoutine('cooldown')}>{t('Stretch now')}</button>}
         </div>
       ) : session && type ? (
-        <div class="card hero mt12">
-          <div class="row between">
-            <div class="h-eyebrow">{tp.isTrainingDay ? t('Today’s workout') : t('Rest day · next up {d}', { d: nextDay ? prettyDate(nextDay.date) : '' })}</div>
-            <span class="badge">{session.minutes} {t('min')}</span>
+        <div class="card hero mt16">
+          <div class="row between" style={{ alignItems: 'flex-start' }}>
+            <div class="grow">
+              <div class="h-eyebrow">{tp.isTrainingDay ? t('Today') : t('Rest day · next up {d}', { d: nextDay ? prettyDate(nextDay.date) : '' })} · {session.minutes} {t('min')}</div>
+              <div class="hero-title">{t(session.title)}</div>
+              <div style={{ fontSize: '14px', fontWeight: 600, marginTop: '6px' }}>{t(SESSION_FOCUS[type])}</div>
+            </div>
+            <svg width="76" height="76" viewBox="0 0 76 76" role="img" aria-label={t('{d} of {n} workouts this week', { d: weekDone, n: weekTrain.length })}>
+              <circle cx="38" cy="38" r="31" fill="none" stroke="rgba(12,10,9,.18)" stroke-width="10" />
+              <circle cx="38" cy="38" r="31" fill="none" stroke="#0C0A09" stroke-width="10" stroke-linecap="round" stroke-dasharray={`${(2 * Math.PI * 31).toFixed(1)}`} stroke-dashoffset={`${(2 * Math.PI * 31 * (1 - ringPct)).toFixed(1)}`} transform="rotate(-90 38 38)" />
+              <text x="38" y="45" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="21" fill="#0C0A09">{weekDone}/{weekTrain.length}</text>
+            </svg>
           </div>
-          <div class="h3 mt8" style={{ fontSize: '22px' }}>{t(session.title)}</div>
-          <div class="tiny">{t(SESSION_FOCUS[type])}</div>
           <div class="tiny mt8">{t(session.week.label, { n: session.week.blockWeek, m: session.week.blockLen - 1, rir: session.week.rir })}</div>
-          <div class="mt12">
+          <div class="row wrap mt12" style={{ gap: '6px' }}>
+            {session.exercises.slice(0, 2).map((e) => <span class="hero-chip en" key={e.slot}>{e.exercise.name.replace(/^(Barbell|Dumbbell|Cable|Seated|Standing) /, '')} {e.weight > 0 ? fmtKg(e.weight) : ''}</span>)}
+            {session.exercises.length > 2 && <span class="hero-chip">+{session.exercises.length - 2} {t('more')}</span>}
+          </div>
+          {tp.isTrainingDay ? (
+            <>
+              <button class="btn primary block mt16" onClick={() => { actions.startWorkout(type); openWorkout(); }}><Icon.play />{t('Start workout')}</button>
+              <div class="row mt8" style={{ gap: '8px' }}>
+                <button class="btn small grow" onClick={() => setRoutine('warmup')}>{t('Warm-up first (5 min)')}</button>
+                <button class="btn small" onClick={() => { if (confirm(t('Skip this session? The plan moves to the next one.'))) actions.skipNext(); }}>{t('Skip')}</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div class="sub mt12">{t('Rest day. Muscles grow while you recover — light walking is great.')}</div>
+              <button class="btn small block mt12" onClick={() => { actions.startWorkout(type); openWorkout(); }}>{t('Train anyway')}</button>
+            </>
+          )}
+        </div>
+      ) : null}
+
+      <div class="grid2 mt12">
+        <div class="card blue tap" onClick={() => goTab('food')}>
+          <div class="tile-lbl">{t('Protein')}</div>
+          <div class="tile-num mt8">{tg.p}<small>+ g</small></div>
+          <div class="tiny mt8">{tg.kcal} {t('kcal / day')}</div>
+        </div>
+        <div class="card tap" onClick={() => setWeightSheet(true)}>
+          <div class="tile-lbl" style={{ color: 'var(--dim)' }}>{t('Weight')}</div>
+          <div class="tile-num mt8">{lastW ? lastW.kg : p.weightKg}<small> kg</small></div>
+          <div class={`tiny mt8 ${wDelta !== null ? (wDelta >= 0 === (p.goal !== 'fatLoss') ? 'good' : 'warn') : ''}`} style={{ fontWeight: 700 }}>
+            {wDelta !== null ? <span class="num">{wDelta >= 0 ? '▲ ' : '▼ '}{Math.abs(wDelta)} kg</span> : todayW ? t('Logged: {w} kg', { w: todayW.kg }) : t('Tap to log')}{wDelta !== null ? ' ' + t('this week') : ''}
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt12">
+        <div class="row between">
+          <div class="h2" style={{ margin: 0, fontSize: '22px' }}>{t('This week')}</div>
+          <div class="tiny">{t('{d} of {n} done', { d: weekDone, n: weekTrain.length })}</div>
+        </div>
+        <div class="week mt12">
+          {sched.map((x) => (
+            <div class={`day ${x.type ? 'train' : ''} ${x.done ? 'done' : ''} ${x.isToday ? 'today' : ''}`} key={x.date}>
+              <span class="dow">{t(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][x.dow])}</span>
+              <span class="num">{Number(x.date.slice(8))}</span>
+              <span class="tag">{x.skipped ? t('Skipped') : x.type ? t(SESSION_TITLE[x.type]) : t('Rest')}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {session && type && !st.active && !tp.doneToday && (
+        <>
+          <div class="section-title">{t('Today’s exercises')}</div>
+          <div class="card" style={{ paddingTop: '6px', paddingBottom: '6px' }}>
             {session.exercises.map((e, i) => (
               <div class="ex-row" key={e.slot} onClick={() => openExercise(e.exercise.id, e.slot)}>
                 <div class="ex-thumb"><AnimThumb ex={e.exercise} /></div>
                 <div class="grow">
-                  <div class="en" style={{ fontWeight: 600, fontSize: '15px' }}>{i + 1}. {e.exercise.name}</div>
+                  <div class="en" style={{ fontWeight: 700, fontSize: '15px' }}>{i + 1}. {e.exercise.name}</div>
                   <div class="tiny"><span class="num">{e.sets} × {e.repLo}–{e.repHi}</span> · <span class="num">{e.weight > 0 ? fmtKg(e.weight) : t('Bodyweight')}</span></div>
                 </div>
                 {e.status === 'increase' && <span class="badge accent">↑</span>}
@@ -73,20 +151,9 @@ export function Today({ openWorkout, openExercise, openSettings, goTab }: { open
               </div>
             ))}
           </div>
-          {tp.isTrainingDay ? (
-            <>
-              <button class="btn block mt12" onClick={() => setRoutine('warmup')}>{t('Warm-up first (5 min)')}</button>
-              <button class="btn primary block mt8" onClick={() => { actions.startWorkout(type); openWorkout(); }}>{t('Start workout')}</button>
-              <button class="link mt12" style={{ display: 'block', margin: '12px auto 0' }} onClick={() => { if (confirm(t('Skip this session? The plan moves to the next one.'))) actions.skipNext(); }}>{t('Skip this session')}</button>
-            </>
-          ) : (
-            <>
-              <div class="sub mt12">{t('Rest day. Muscles grow while you recover — light walking is great.')}</div>
-              <button class="btn block mt12" onClick={() => { actions.startWorkout(type); openWorkout(); }}>{t('Train anyway')}</button>
-            </>
-          )}
-        </div>
-      ) : null}
+          {ups.length > 0 && <div class="tiny mt8" style={{ padding: '0 4px' }}>{t('Can’t manage the new weight? Tap “Couldn’t lift it” in the workout — the app goes back and waits.')}</div>}
+        </>
+      )}
 
       {changes.length > 0 && !st.active && !tp.doneToday && (
         <div class="card mt12">
@@ -142,17 +209,6 @@ export function Today({ openWorkout, openExercise, openSettings, goTab }: { open
           </div>
         ))}
         <div class="tiny mt8">{t('1 = bad, 5 = great (soreness: 5 = very sore). The weekly review uses this to adjust your plan.')}</div>
-      </div>
-
-      <div class="section-title">{t('This week')}</div>
-      <div class="week">
-        {sched.map((x) => (
-          <div class={`day ${x.type ? 'train' : ''} ${x.done ? 'done' : ''} ${x.isToday ? 'today' : ''}`} key={x.date}>
-            <span class="dow">{t(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][x.dow])}</span>
-            <span class="num">{Number(x.date.slice(8))}</span>
-            <span class="tag">{x.skipped ? t('Skipped') : x.type ? t(SESSION_TITLE[x.type]) : t('Rest')}</span>
-          </div>
-        ))}
       </div>
 
       {weightSheet && <WeightSheet initial={todayW?.kg ?? p.weightKg} onClose={() => setWeightSheet(false)} />}
