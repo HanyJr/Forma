@@ -1,0 +1,40 @@
+{
+ "name": "Forma",
+ "identifier": "io.github.hanyjr.forma",
+ "subtitle": "Free personal trainer",
+ "website": "https://hanyjr.github.io/Forma/",
+ "iconURL": "https://hanyjr.github.io/Forma/media/icon-180.png",
+ "tintColor": "#FF6B2C",
+ "apps": [
+  {
+   "name": "Forma",
+   "bundleIdentifier": "com.hanyjr.forma",
+   "developerName": "HanyJr",
+   "subtitle": "Free personal trainer",
+   "localizedDescription": "Your free, offline personal trainer: research-based Upper/Lower and Push/Pull/Legs plans, weight progression, nutrition, progress photos and Egyptian Arabic.",
+   "iconURL": "https://hanyjr.github.io/Forma/media/icon-180.png",
+   "tintColor": "#FF6B2C",
+   "category": "utilities",
+   "versions": [
+    {
+     "version": "1.2.0",
+     "buildVersion": "4",
+     "date": "2026-12-12T23:29:05.344Z",
+     "localizedDescription": "Progress photos, rounded-shoulder work, health & posture questions, auto-updates.",
+     "downloadURL": "https://github.com/HanyJr/Forma/releases/download/v1.2.0-4/Forma-1.2.0.ipa",
+     "size": 1263343,
+     "minOSVersion": "16.0"
+    }
+   ],
+   "appPermissions": {
+    "entitlements": [],
+    "privacy": {
+     "NSCameraUsageDescription": "Forma uses the camera for your monthly progress photos. They stay on this iPhone.",
+     "NSPhotoLibraryUsageDescription": "Pick progress photos from your library. They stay on this iPhone.",
+     "NSPhotoLibraryAddUsageDescription": "Save your before/after comparison to Photos."
+    }
+   }
+  }
+ ],
+ "news": []
+}
