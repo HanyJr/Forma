@@ -1,0 +1,93 @@
+import type { Equip, Limitation } from './data/exercises';
+
+export type Sex = 'male' | 'female';
+export type Experience = 'beginner' | 'intermediate' | 'advanced';
+export type Goal = 'muscle' | 'weightGain' | 'fatLoss' | 'recomp' | 'strength' | 'general';
+export type SplitKind = 'fullBody' | 'upperLower' | 'ppl' | 'ulppl';
+export type SplitPref = 'recommended' | SplitKind;
+export type Activity = 'sedentary' | 'light' | 'moderate' | 'active';
+export type SessionType = 'upperA' | 'upperB' | 'lowerA' | 'lowerB' | 'push' | 'pull' | 'legs' | 'fullA' | 'fullB' | 'fullC';
+
+export interface ShakeItem { foodId: string; grams: number }
+
+export interface Profile {
+  name: string;
+  sex: Sex;
+  age: number;
+  heightCm: number;
+  weightKg: number;
+  experience: Experience;
+  trainingYears: number;
+  goal: Goal;
+  trainingDays: number[];       // 0 = Sunday … 6 = Saturday
+  sessionMinutes: number;
+  equipment: Equip[];
+  limitations: Limitation[];
+  splitPref: SplitPref;
+  activity: Activity;
+  mealsPerDay: number;          // not counting the shake
+  lactoseFree: boolean;
+  excludedFoods: string[];
+  foodSwaps: Record<string, string>; // preferred replacement for a food
+  shake: { enabled: boolean; items: ShakeItem[]; name: string };
+  calorieAdjust: number;        // kcal added by approved weekly reviews
+  volumeAdjust: number;         // multiplier on sets from approved reviews (1 = normal)
+  units: 'kg';
+  weekStartsOn: number;         // 6 = Saturday
+}
+
+export interface SetLog { weight: number; reps: number; rir?: number; done: boolean; failed?: boolean; seconds?: number }
+export interface ExerciseLog { exerciseId: string; slot: string; sets: SetLog[]; pain?: boolean; tooHeavy?: boolean; note?: string; target: { sets: number; repLo: number; repHi: number; rir: number; weight: number; rest: number } }
+export interface WorkoutLog { warmupDone?: boolean; cooldownDone?: boolean; id: string; date: string; sessionType: SessionType; seq: number; week: number; startedAt: number; finishedAt?: number; exercises: ExerciseLog[]; deload: boolean; skipped?: boolean; rating?: number }
+
+export interface WeightEntry { date: string; kg: number }
+export interface MeasureEntry { date: string; waist?: number; chest?: number; arm?: number; thigh?: number; bodyFat?: number }
+export interface DayCheck { date: string; nutrition?: 'yes' | 'partly' | 'no'; sleep?: number; energy?: number; soreness?: number; stress?: number }
+
+export interface Proposal {
+  id: string;
+  createdAt: string;
+  title: string;
+  why: string;
+  evidence?: string[];
+  action:
+    | { kind: 'calories'; delta: number }
+    | { kind: 'volume'; factor: number }
+    | { kind: 'deloadNow' }
+    | { kind: 'swap'; slot: string; from: string; to: string }
+    | { kind: 'days'; days: number[] }
+    | { kind: 'split'; split: SplitPref }
+    | { kind: 'weekDays'; weekStart: string; days: number[] }
+    | { kind: 'excludeFood'; food: string }
+    | { kind: 'limitation'; limitation: string }
+    | { kind: 'none' };
+  status: 'pending' | 'approved' | 'dismissed';
+  source: 'weekly' | 'coach';
+}
+
+export interface WeeklyReview { id: string; weekStart: string; createdAt: string; summary: string[]; metrics: Record<string, number | string>; proposalIds: string[] }
+
+export interface ChatMsg { role: 'user' | 'coach'; text: string; at: number; proposals?: string[] }
+
+export interface AppState {
+  version: 1;
+  profile: Profile | null;
+  programStart: string;          // ISO date (Monday-aligned not required)
+  seq: number;                   // number of sessions completed/skipped (rotation pointer)
+  swaps: Record<string, string>; // slotKey -> exerciseId
+  workouts: WorkoutLog[];
+  active: WorkoutLog | null;
+  weights: WeightEntry[];
+  measures: MeasureEntry[];
+  checks: DayCheck[];
+  proposals: Proposal[];
+  reviews: WeeklyReview[];
+  chat: ChatMsg[];
+  media: 'real' | 'animated';
+  theme: 'system' | 'light' | 'dark';
+  lang: 'en' | 'ar';
+  warmupPref: boolean;
+  dismissedTips: string[];
+  forceDeloadWeek?: number;
+  weekOverride?: { weekStart: string; days: number[] };
+}

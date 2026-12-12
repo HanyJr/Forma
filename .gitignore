@@ -1,0 +1,8 @@
+node_modules/
+web/dist/
+ios/build/
+ios/Payload/
+ios/*.ipa
+ios/Forma.xcodeproj/
+ios/Forma/www/index.html
+.DS_Store

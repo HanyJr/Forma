@@ -1,0 +1,37 @@
+import { t } from '../i18n';
+// Bridge to the native iOS shell (WKWebView). Every call degrades gracefully in a browser.
+declare global {
+  interface Window {
+    webkit?: { messageHandlers?: Record<string, { postMessage: (m: unknown) => void }> };
+    __FORMA_NATIVE_STATE__?: string;
+    __FORMA_NATIVE__?: boolean;
+  }
+}
+
+const post = (m: Record<string, unknown>) => {
+  const h = window.webkit?.messageHandlers?.forma;
+  if (!h) return false; // not inside the iPhone app → caller uses the browser fallback
+  try { h.postMessage(m); return true; } catch { return false; }
+};
+
+export const native = {
+  isApp: () => !!window.__FORMA_NATIVE__,
+  initialState: (): string | null => window.__FORMA_NATIVE_STATE__ ?? null,
+  save: (json: string) => { post({ type: 'save', json }); },
+  haptic: (style: 'light' | 'medium' | 'heavy' | 'success' | 'warning' = 'medium') => {
+    if (!post({ type: 'haptic', style })) { try { navigator.vibrate?.(style === 'success' ? [60, 60, 60] : 40); } catch { /* */ } }
+  },
+  keepAwake: (on: boolean) => { post({ type: 'keepAwake', on }); },
+  scheduleRestEnd: (seconds: number, body: string) => { post({ type: 'notify', seconds, title: t('Rest over'), body }); },
+  cancelRestEnd: () => { post({ type: 'cancelNotify' }); },
+  share: (filename: string, text: string) => {
+    if (post({ type: 'share', filename, text })) return;
+    const blob = new Blob([text], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  },
+};
