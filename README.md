@@ -4,7 +4,7 @@
 
 An iPhone app that builds your training plan in the right order, shows every exercise (real video or animation), remembers every weight and tells you when to go up — with meals that fit you. English or Egyptian Arabic. Free, no account, no AI service, data stays on your phone.
 
-**Live demo and install guide:** https://hanyjr.github.io/forma
+**Live demo and install guide:** https://hanyjr.github.io/Forma/
 
 ## Download
 Grab the newest `Forma-x.y.z.ipa` from [Releases](https://github.com/HanyJr/forma/releases) and sideload it with Sideloadly or AltStore (steps on the website).
