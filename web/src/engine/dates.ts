@@ -25,3 +25,15 @@ export function prettyDate(iso: string): string {
   if (isAr()) return `${t(DOW_SHORT[d.getDay()])} ${d.getDate()} ${MONTHS_AR[d.getMonth()]}`;
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 }
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "December 2026" / "ديسمبر 2026" */
+export function monthYear(iso: string): string {
+  const d = parse(iso);
+  return `${isAr() ? MONTHS_AR[d.getMonth()] : MONTHS_EN[d.getMonth()]} ${d.getFullYear()}`;
+}
+/** "13 Dec 2026" style, with the year */
+export function longDate(iso: string): string {
+  const d = parse(iso);
+  if (isAr()) return `${d.getDate()} ${MONTHS_AR[d.getMonth()]} ${d.getFullYear()}`;
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}

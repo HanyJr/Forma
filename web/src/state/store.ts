@@ -3,8 +3,9 @@ import { EX_BY_ID } from '../data/exercises';
 import { addDays, isoDate, setWeekStart, startOfWeek } from '../engine/dates';
 import { buildSession, effectiveSplit, nextSessionType, sequenceFor, weekInfo } from '../engine/program';
 import { needsReview, runWeeklyReview } from '../engine/review';
-import type { AppState, ExerciseLog, Profile, Proposal, SessionType, WorkoutLog } from '../types';
-import { emptyState } from './defaults';
+import type { AppState, ExerciseLog, PhotoSet, Profile, Proposal, SessionType, WorkoutLog } from '../types';
+import { deleteAllPhotos, deletePhoto } from './photos';
+import { defaultHealth, emptyState } from './defaults';
 import { native } from './native';
 
 const KEY = 'forma.state.v1';
@@ -15,7 +16,7 @@ const listeners = new Set<Listener>();
 function migrate(s: any): AppState {
   const base = emptyState();
   const out = { ...base, ...s } as AppState;
-  if (out.profile) out.profile = { ...defaultsFor(out.profile), ...out.profile };
+  if (out.profile) out.profile = { ...defaultsFor(out.profile), ...out.profile, health: { ...defaultHealth(), ...(out.profile as any).health } };
   return out;
 }
 function defaultsFor(p: Profile): Partial<Profile> {
@@ -40,7 +41,7 @@ function load(): AppState {
 
 let saveTimer: any = 0;
 let dirty = false;
-function writeNow() {
+export function writeNow() {
   clearTimeout(saveTimer);
   if (!dirty) return;
   dirty = false;
@@ -73,7 +74,7 @@ export function useStore(): AppState {
 }
 
 export const today = () => isoDate();
-const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
 // ---------------------------------------------------------------------------
 // Actions
@@ -222,7 +223,19 @@ export const actions = {
     const s = migrate(raw);
     setState(() => s);
   },
-  resetAll() { setState(() => emptyState()); },
+  /** Add or replace a progress-photo session. Removes image files for shots that were replaced. */
+  savePhotoSet(set: PhotoSet) {
+    const old = state.photos.find((x) => x.id === set.id);
+    if (old) for (const id of Object.values(old.shots)) if (id && !Object.values(set.shots).includes(id)) void deletePhoto(id);
+    setState((s) => ({ ...s, photoSnooze: undefined, photos: [...s.photos.filter((x) => x.id !== set.id), set].sort((a, b) => (a.date < b.date ? -1 : 1)) }));
+  },
+  deletePhotoSet(id: string) {
+    const old = state.photos.find((x) => x.id === id);
+    if (old) for (const pid of Object.values(old.shots)) if (pid) void deletePhoto(pid);
+    setState((s) => ({ ...s, photos: s.photos.filter((x) => x.id !== id) }));
+  },
+  snoozePhotos(days: number) { setState((s) => ({ ...s, photoSnooze: addDays(today(), days) })); },
+  resetAll() { void deleteAllPhotos(); setState(() => emptyState()); },
 };
 
 function applyAction(s: AppState, pr: Proposal): AppState {

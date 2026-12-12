@@ -8,13 +8,14 @@ import { strengthTrend, weightTrend } from '../engine/review';
 import { t } from '../i18n';
 import { actions, today, useStore } from '../state/store';
 import { fmtKg, LineChart, Seg, Sheet, Stepper } from './common';
+import { PhotosTab } from './Photos';
 import { ProposalCard } from './Proposals';
 import { WeightSheet } from './Today';
 
 export function Progress({ openExercise }: { openExercise: (id: string) => void }) {
   const st = useStore();
   const p = st.profile!;
-  const [tab, setTab] = useState<'body' | 'strength' | 'history'>('body');
+  const [tab, setTab] = useState<'body' | 'photos' | 'strength' | 'history'>('body');
   const [ws, setWs] = useState(false);
   const [ms, setMs] = useState(false);
   const trend = weightTrend(st);
@@ -30,7 +31,7 @@ export function Progress({ openExercise }: { openExercise: (id: string) => void 
   return (
     <div class="screen">
       <div class="h1">{t('Progress')}</div>
-      <Seg value={tab} options={[{ v: 'body', label: t('Body') }, { v: 'strength', label: t('Strength') }, { v: 'history', label: t('History') }]} onChange={setTab} />
+      <Seg value={tab} options={[{ v: 'body', label: t('Body') }, { v: 'photos', label: t('Photos') }, { v: 'strength', label: t('Strength') }, { v: 'history', label: t('History') }]} onChange={setTab} />
 
       {tab === 'body' && (
         <>
@@ -65,6 +66,8 @@ export function Progress({ openExercise }: { openExercise: (id: string) => void 
           <button class="btn block mt16" onClick={() => actions.forceReview()}>{t('Run weekly review now')}</button>
         </>
       )}
+
+      {tab === 'photos' && <PhotosTab />}
 
       {tab === 'strength' && (
         <>

@@ -8,6 +8,13 @@ export type SplitPref = 'recommended' | SplitKind;
 export type Activity = 'sedentary' | 'light' | 'moderate' | 'active';
 export type SessionType = 'upperA' | 'upperB' | 'lowerA' | 'lowerB' | 'push' | 'pull' | 'legs' | 'fullA' | 'fullB' | 'fullC';
 
+export type Posture = 'roundShoulders' | 'forwardHead' | 'deskJob';
+export type MedFlag = 'betaBlocker' | 'bpOther' | 'asthma' | 'diabetes' | 'other';
+export type HealthFlag = 'heart' | 'chestPain' | 'dizzy' | 'doctorLimit';
+export type Priority = 'chest' | 'back' | 'shoulders' | 'arms' | 'legs' | 'glutes' | 'abs';
+/** Answers that shape the plan: medicines, pre-exercise screening (PAR-Q style), posture, lifestyle. */
+export interface Health { meds: MedFlag[]; medNames: string; flags: HealthFlag[]; cleared: boolean; posture: Posture[]; sleepHours: number; priority: Priority[] }
+
 export interface ShakeItem { foodId: string; grams: number }
 
 export interface Profile {
@@ -34,6 +41,7 @@ export interface Profile {
   volumeAdjust: number;         // multiplier on sets from approved reviews (1 = normal)
   units: 'kg';
   weekStartsOn: number;         // 6 = Saturday
+  health: Health;
 }
 
 export interface SetLog { weight: number; reps: number; rir?: number; done: boolean; failed?: boolean; seconds?: number }
@@ -42,6 +50,9 @@ export interface WorkoutLog { warmupDone?: boolean; cooldownDone?: boolean; id: 
 
 export interface WeightEntry { date: string; kg: number }
 export interface MeasureEntry { date: string; waist?: number; chest?: number; arm?: number; thigh?: number; bodyFat?: number }
+export type Pose = 'front' | 'side' | 'back';
+/** One progress-photo session (usually monthly). Image files live on the phone, not in the state JSON. */
+export interface PhotoSet { id: string; date: string; weight?: number; shots: Partial<Record<Pose, string>> }
 export interface DayCheck { date: string; nutrition?: 'yes' | 'partly' | 'no'; sleep?: number; energy?: number; soreness?: number; stress?: number }
 
 export interface Proposal {
@@ -80,6 +91,8 @@ export interface AppState {
   weights: WeightEntry[];
   measures: MeasureEntry[];
   checks: DayCheck[];
+  photos: PhotoSet[];
+  photoSnooze?: string;          // hide the photo reminder until this date
   proposals: Proposal[];
   reviews: WeeklyReview[];
   chat: ChatMsg[];

@@ -89,7 +89,7 @@ export const SESSION_FOCUS: Record<SessionType, string> = {
 // ---------------------------------------------------------------------------
 export type Role = 'main' | 'secondary' | 'accessory';
 // focus: a muscle that matters most for looking bigger (chest, side delts, arms, calves) gets an extra set
-interface Slot { key: string; role: Role; options: string[]; focus?: boolean }
+interface Slot { key: string; role: Role; options: string[]; focus?: boolean; keep?: boolean }
 
 const SLOTS: Record<SessionType, Slot[]> = {
   upperA: [
@@ -187,6 +187,41 @@ const SLOTS: Record<SessionType, Slot[]> = {
 
 export function slotKey(type: SessionType, key: string) { return `${type}.${key}`; }
 
+// Which slots a "bring this up" priority adds a set to
+const PRIORITY_SLOTS: Record<string, string[]> = {
+  chest: ['hpush', 'hpush2', 'chest'], back: ['hpull', 'hpull2', 'vpull', 'lats'], shoulders: ['side', 'vpush', 'rear'],
+  arms: ['biceps', 'biceps2', 'triceps', 'triceps2'], legs: ['squat', 'squat2', 'lunge', 'quad', 'ham', 'calf'], glutes: ['glute', 'hinge', 'lunge'], abs: ['core'],
+};
+const POSTURE_PULL = ['face-pull', 'band-pull-apart', 'rear-delt-fly'];
+
+export function hasPostureWork(p: Profile) {
+  const ps = p.health?.posture ?? [];
+  return ps.includes('roundShoulders') || ps.includes('forwardHead');
+}
+
+/** The session template, adjusted for this person: posture work for rounded shoulders, extra sets for priority muscles. */
+export function slotsFor(type: SessionType, p: Profile): Slot[] {
+  let slots = SLOTS[type].map((x) => ({ ...x }));
+  if (hasPostureWork(p)) {
+    // Rounded shoulders: strengthen the muscles that pull the shoulder blades back and down (rear delts, mid/lower traps,
+    // rotator cuff) in every session, and keep them when time is short. Stretching the chest is added to the cool-down.
+    const rear = slots.find((x) => x.key === 'rear');
+    if (rear) Object.assign(rear, { options: POSTURE_PULL, focus: true, keep: true });
+    else {
+      const isUpperDay = ['upperA', 'push'].includes(type);
+      const slot: Slot = { key: 'posture', role: 'accessory', options: isUpperDay ? POSTURE_PULL : ['band-pull-apart', 'face-pull', 'rear-delt-fly'], focus: isUpperDay, keep: true };
+      const after = slots.findIndex((x) => x.key === (type === 'push' ? 'side' : 'vpull'));
+      if (isUpperDay && after >= 0) slots.splice(after + 1, 0, slot); else slots.push(slot);
+    }
+  }
+  const pri = p.health?.priority ?? [];
+  if (pri.length) {
+    const keys = new Set(pri.flatMap((x) => PRIORITY_SLOTS[x] ?? []));
+    slots = slots.map((x) => (keys.has(x.key) ? { ...x, focus: true } : x));
+  }
+  return slots;
+}
+
 const BODYWEIGHT_GATED = ['pull-up', 'chin-up', 'dips'];
 
 export function exerciseAllowed(ex: Exercise, p: Profile, strict = true): boolean {
@@ -199,7 +234,7 @@ export function exerciseAllowed(ex: Exercise, p: Profile, strict = true): boolea
 }
 
 export function slotOptions(type: SessionType, key: string): string[] {
-  return SLOTS[type].find((s) => s.key === key)?.options ?? [];
+  return (SLOTS[type].find((s) => s.key === key) ?? (key === 'posture' ? { options: POSTURE_PULL } : undefined))?.options ?? [];
 }
 
 // Alternatives for a swap: same slot options + listed alts + same pattern
@@ -339,7 +374,8 @@ export function buildSession(type: SessionType, state: AppState, date: string): 
   const wk = weekInfo(state, p, date);
   const used = new Set<string>();
   const out: PlannedExercise[] = [];
-  for (const slot of SLOTS[type]) {
+  const keep = new Set<string>();
+  for (const slot of slotsFor(type, p)) {
     const sk = slotKey(type, slot.key);
     let exId = state.swaps[sk];
     if (!exId || used.has(exId) || !EX_BY_ID[exId] || !exerciseAllowed(EX_BY_ID[exId], p, false)) {
@@ -348,13 +384,16 @@ export function buildSession(type: SessionType, state: AppState, date: string): 
     }
     if (!exId) continue;
     used.add(exId);
+    if (slot.keep) keep.add(sk);
     const ex = EX_BY_ID[exId];
     const pr = prescription(p.goal, slot.role, ex);
     let sets = Math.max(1, Math.round(baseSets(slot.role, p, split, slot.focus) * (p.volumeAdjust || 1)));
     if (wk.isDeload) sets = Math.max(1, Math.ceil(sets / 2));
     // Isolation lifts are low-risk, so they go one rep closer to failure than the big lifts (not in learning or deload weeks)
     const iso = slot.role === 'accessory' && !ex.compound && wk.rir <= 3;
-    const rir = slot.role === 'main' && p.goal === 'strength' ? Math.max(1, wk.rir) : iso ? Math.max(0, wk.rir - 1) : wk.rir;
+    let rir = slot.role === 'main' && p.goal === 'strength' ? Math.max(1, wk.rir) : iso ? Math.max(0, wk.rir - 1) : wk.rir;
+    // health screening not cleared yet: stay one more rep away from failure
+    if ((p.health?.flags.length ?? 0) > 0 && !p.health?.cleared) rir = Math.min(4, rir + 1);
     const prog = progressionFor(ex, state, { sets, repLo: pr.repLo, repHi: pr.repHi, rir }, wk.isDeload);
     out.push({
       slot: sk, slotLocal: slot.key, role: slot.role, exercise: ex, sets, repLo: pr.repLo, repHi: pr.repHi, rir, rest: pr.rest,
@@ -367,7 +406,7 @@ export function buildSession(type: SessionType, state: AppState, date: string): 
   while (minutes() > p.sessionMinutes && guard++ < 40) {
     const acc = [...out].reverse().find((e) => e.role === 'accessory' && e.sets > 2);
     if (acc) { acc.sets--; acc.repTargets = acc.repTargets.slice(0, acc.sets); continue; }
-    const idx = out.map((e) => e.role).lastIndexOf('accessory');
+    const idx = out.map((e) => (e.role === 'accessory' && !keep.has(e.slot) ? 'accessory' : '')).lastIndexOf('accessory');
     if (idx >= 0 && out.length > 4) { out.splice(idx, 1); continue; }
     const sec = [...out].reverse().find((e) => e.role !== 'accessory' && e.sets > 2);
     if (sec) { sec.sets--; sec.repTargets = sec.repTargets.slice(0, sec.sets); continue; }

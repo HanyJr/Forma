@@ -25,7 +25,8 @@ with sync_playwright() as p:
     cont = btn(pg, 'Continue', True)
     ok(cont.is_disabled() or pg.get_by_text('Pick at least 2 training days.').count() > 0, 'cannot continue with zero training days')
     for d in ['Sat', 'Sun', 'Tue', 'Wed']: pg.locator('.chip', has_text=d).first.click()
-    btn(pg, 'Continue', True).click(); btn(pg, 'Continue', True).click(); btn(pg, 'Create my plan').click(); pg.wait_for_timeout(500)
+    for _ in range(4): btn(pg, 'Continue', True).click()
+    btn(pg, 'Create my plan').click(); pg.wait_for_timeout(500)
     st = state(pg); ok(st['profile']['trainingDays'] and sorted(st['profile']['trainingDays']) == [0, 2, 3, 6], 'training days saved Sat/Sun/Tue/Wed')
 
     # --- warm-up player
@@ -192,7 +193,7 @@ with sync_playwright() as p:
     pg.locator('.chip', has_text='Wed').first.click(); pg.wait_for_timeout(200); shot(pg, '26_edit_days')
     ok(pg.get_by_text('Full Body').count() > 0, '3 days → recommends Full Body')
     pg.locator('.chip', has_text='Wed').first.click()
-    btn(pg, 'Continue', True).click(); btn(pg, 'Continue', True).click()
+    for _ in range(4): btn(pg, 'Continue', True).click()
     (btn(pg, 'Save changes') if btn(pg, 'Save changes').count() else btn(pg, 'Create my plan')).click(); pg.wait_for_timeout(400)
     ok(len(state(pg)['profile']['trainingDays']) == 4, 'profile edit saved')
     # skip session

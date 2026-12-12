@@ -25,7 +25,7 @@ with sync_playwright() as p:
     if lang == 'ar':
         pg.get_by_role('button', name='عربي').click(); pg.wait_for_timeout(300)
     shot(pg, '01_onboard')
-    for i in range(4):
+    for i in range(6):
         pg.get_by_role('button', name=('كمّل' if lang == 'ar' else 'Continue'), exact=True).click(); pg.wait_for_timeout(250)
         shot(pg, f'02_onboard{i+2}')
     pg.get_by_role('button', name=('اعمل خطتي' if lang == 'ar' else 'Create my plan')).click(); pg.wait_for_timeout(600)

@@ -46,6 +46,9 @@ targets:
         LSRequiresIPhoneOS: true
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        NSCameraUsageDescription: Forma uses the camera for your monthly progress photos. They stay on this iPhone.
+        NSPhotoLibraryUsageDescription: Pick progress photos from your library. They stay on this iPhone.
+        NSPhotoLibraryAddUsageDescription: Save your before/after comparison to Photos.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hanyjr.forma

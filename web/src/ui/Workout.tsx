@@ -6,6 +6,7 @@ import { historyFor, prsInWorkout } from '../engine/progression';
 import { prettyDate } from '../engine/dates';
 import { native } from '../state/native';
 import { actions, getState, useStore } from '../state/store';
+import { routineOpts } from '../engine/health';
 import type { WorkoutLog } from '../types';
 import { AnimThumb, fmtKg, fmtRest, Icon, Sheet, Stepper, toast } from './common';
 import { Demo } from './Demo';
@@ -257,7 +258,7 @@ export function WorkoutPlayer({ onClose, onSaved }: { onClose: () => void; onSav
         </Sheet>
       )}
       {finish && <FinishSheet w={w} onCancel={() => setFinish(false)} onSaved={onSaved} />}
-      {routine && <RoutinePlayer routine={routine === 'warmup' ? warmup(w.sessionType) : cooldown(w.sessionType)} onClose={() => setRoutine(null)} onDone={() => { actions.markRoutine(routine); setRoutine(null); }} />}
+      {routine && <RoutinePlayer routine={routine === 'warmup' ? warmup(w.sessionType, routineOpts(getState().profile!)) : cooldown(w.sessionType, routineOpts(getState().profile!))} onClose={() => setRoutine(null)} onDone={() => { actions.markRoutine(routine); setRoutine(null); }} />}
     </div>
   );
 }

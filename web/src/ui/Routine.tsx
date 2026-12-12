@@ -44,8 +44,8 @@ export function RoutinePlayer({ routine, onClose, onDone }: { routine: Routine; 
       <div class="app-bg" />
       <div class="screen no-tabs">
         <div class="topbar">
-          <button class="icon-btn" onClick={onClose}><Icon.back /></button>
-          <div class="grow"><div class="h-eyebrow">{routine.kind === 'warmup' ? t('Before you lift') : t('After your workout')}</div><div class="h3" style={{ fontSize: '19px' }}>{t(routine.title)}</div></div>
+          <button class="icon-btn" aria-label={t('Go back')} onClick={onClose}><span class="flip"><Icon.back /></span></button>
+          <div class="grow"><div class="h-eyebrow">{routine.kind === 'warmup' ? t('Before you lift') : routine.kind === 'posture' ? t('Rest-day routine') : t('After your workout')}</div><div class="h3" style={{ fontSize: '19px' }}>{t(routine.title)}</div></div>
         </div>
         <div style={{ width: '220px', marginBottom: '10px' }}><Seg value={mode} options={[{ v: 'real', label: t('Real') }, { v: 'animated', label: t('Animated') }]} onChange={setMode} /></div>
         {mode === 'real' && !videoFailed ? (
@@ -80,7 +80,7 @@ export function RoutinePlayer({ routine, onClose, onDone }: { routine: Routine; 
           ))}
         </div>
         <div class="tiny mt12">{t(routine.why)}</div>
-        <button class="btn primary block mt16" onClick={onDone}>{routine.kind === 'warmup' ? t('Warm-up done — start lifting') : t('Done stretching')}</button>
+        <button class="btn primary block mt16" onClick={onDone}>{routine.kind === 'warmup' ? t('Warm-up done — start lifting') : routine.kind === 'posture' ? t('Done') : t('Done stretching')}</button>
       </div>
     </div>
   );

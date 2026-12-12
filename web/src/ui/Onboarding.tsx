@@ -8,7 +8,8 @@ import { recommendSplit, SPLIT_TITLE } from '../engine/program';
 import { t } from '../i18n';
 import { ALL_GYM, defaultProfile } from '../state/defaults';
 import { actions, getState } from '../state/store';
-import type { Activity, Experience, Goal, Profile, SplitPref } from '../types';
+import type { Activity, Experience, Goal, HealthFlag, MedFlag, Posture, Priority, Profile, SplitPref } from '../types';
+import { defaultHealth } from '../state/defaults';
 import { Icon, Seg, Stepper } from './common';
 
 const EQUIP_PRESETS: { id: string; label: string; items: Equip[] }[] = [
@@ -21,18 +22,44 @@ const LIMITS: { id: Limitation; label: string }[] = [
   { id: 'wrist', label: 'Wrist' }, { id: 'elbow', label: 'Elbow' }, { id: 'hip', label: 'Hip' },
 ];
 
+const MEDS: { id: MedFlag; label: string; hint?: string }[] = [
+  { id: 'betaBlocker', label: 'Beta-blocker for heart rate or blood pressure', hint: 'e.g. Inderal (propranolol), Concor (bisoprolol), Tenormin (atenolol)' },
+  { id: 'bpOther', label: 'Other blood-pressure medicine' },
+  { id: 'asthma', label: 'Asthma inhaler' },
+  { id: 'diabetes', label: 'Diabetes medicine or insulin' },
+  { id: 'other', label: 'Something else' },
+];
+const SCREEN: { id: HealthFlag; label: string }[] = [
+  { id: 'heart', label: 'A doctor has said I have a heart condition or high blood pressure' },
+  { id: 'chestPain', label: 'I get chest pain or pressure during activity' },
+  { id: 'dizzy', label: 'I lose balance from dizziness, or I have fainted in the last year' },
+  { id: 'doctorLimit', label: 'A doctor told me to only do supervised or limited exercise' },
+];
+const POSTURE: { id: Posture; label: string; hint: string }[] = [
+  { id: 'roundShoulders', label: 'Rounded shoulders', hint: 'Shoulders sit forward; knuckles face forward when arms hang' },
+  { id: 'forwardHead', label: 'Head pokes forward', hint: 'Ears in front of the shoulders from the side' },
+  { id: 'deskJob', label: 'I sit 6+ hours a day', hint: 'Desk, car or phone time' },
+];
+const PRIORITY: { id: Priority; label: string }[] = [
+  { id: 'chest', label: 'Chest' }, { id: 'back', label: 'Back' }, { id: 'shoulders', label: 'Shoulders' }, { id: 'arms', label: 'Arms' },
+  { id: 'legs', label: 'Legs' }, { id: 'glutes', label: 'Glutes' }, { id: 'abs', label: 'Abs' },
+];
+const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+
 export function bmiInfo(p: Pick<Profile, 'heightCm' | 'weightKg'>) {
   const bmi = p.weightKg / Math.pow(p.heightCm / 100, 2);
   return { bmi: Math.round(bmi * 10) / 10, under: bmi < 18.5, over: bmi >= 25 };
 }
 
-export function Onboarding({ editing, onDone }: { editing?: boolean; onDone?: () => void }) {
-  const [p, setP] = useState<Profile>(() => getState().profile ?? defaultProfile());
-  const [step, setStep] = useState(0);
+export function Onboarding({ editing, onDone, startAt }: { editing?: boolean; onDone?: () => void; startAt?: 'health' }) {
+  const [p, setP] = useState<Profile>(() => { const x = getState().profile ?? defaultProfile(); return { ...x, health: { ...defaultHealth(), ...x.health } }; });
+  const steps = ['you', 'goal', 'schedule', 'gear', 'health', 'body', 'food'];
+  const [step, setStep] = useState(startAt ? steps.indexOf(startAt) : 0);
   const up = (patch: Partial<Profile>) => setP({ ...p, ...patch });
   const rec = recommendSplit(p);
   const b = bmiInfo(p);
-  const steps = ['you', 'goal', 'schedule', 'gear', 'food'];
+  const h = p.health;
+  const upH = (patch: Partial<Profile['health']>) => setP({ ...p, health: { ...p.health, ...patch } });
   const last = step === steps.length - 1;
 
   const body = () => {
@@ -122,6 +149,61 @@ export function Onboarding({ editing, onDone }: { editing?: boolean; onDone?: ()
           <div class="tiny mt8">{t('The plan avoids exercises that commonly aggravate these areas. For real injuries, get checked by a doctor or physiotherapist.')}</div>
         </>
       );
+      case 'health': return (
+        <>
+          <div class="h1">{t('Health')}</div>
+          <div class="sub">{t('So your plan is safe for you. Stays on this phone.')}</div>
+          <div class="section-title">{t('Do you take any regular medicine?')}</div>
+          <div class="col">
+            {MEDS.map((m) => {
+              const on = h.meds.includes(m.id);
+              return <button class={`chip ${on ? 'on' : ''}`} style={{ justifyContent: 'space-between', padding: '12px 14px', textAlign: 'start' }} onClick={() => upH({ meds: toggle(h.meds, m.id) })}>
+                <span><b>{t(m.label)}</b>{m.hint && <><br /><span class="en" style={{ fontSize: '13px', opacity: 0.8 }}>{m.hint}</span></>}</span>{on && <Icon.check />}
+              </button>;
+            })}
+          </div>
+          {h.meds.length > 0 && <label class="field mt12">{t('Name and dose (optional)')}<input class="input" value={h.medNames} placeholder="Inderal 10 mg" onInput={(e) => upH({ medNames: (e.target as HTMLInputElement).value })} /></label>}
+          {h.meds.includes('betaBlocker') && <div class="tiny mt8">{t('Beta-blockers keep your heart rate lower, so Forma guides effort by reps in reserve and breathing, not heart rate, and gives you a longer warm-up.')}</div>}
+          <div class="section-title">{t('Health check (answer honestly)')}</div>
+          <div class="col">
+            {SCREEN.map((f) => {
+              const on = h.flags.includes(f.id);
+              return <button class={`chip ${on ? 'on' : ''}`} style={{ justifyContent: 'space-between', padding: '12px 14px', textAlign: 'start' }} onClick={() => upH({ flags: toggle(h.flags, f.id) })}><span>{t(f.label)}</span>{on && <Icon.check />}</button>;
+            })}
+          </div>
+          {h.flags.length > 0 && (
+            <div class="card mt12">
+              <div class="tiny">{t('Please check with your doctor before training hard. Until then Forma keeps every set one extra rep away from failure.')}</div>
+              <button class={`chip mt8 ${h.cleared ? 'on' : ''}`} onClick={() => upH({ cleared: !h.cleared })}>{h.cleared && <Icon.check />}{t('My doctor cleared me for normal training')}</button>
+            </div>
+          )}
+          <div class="tiny mt12">{t('Forma is not a doctor. Keep taking your medicine as prescribed.')}</div>
+        </>
+      );
+      case 'body': return (
+        <>
+          <div class="h1">{t('Posture & priorities')}</div>
+          <div class="section-title">{t('Posture (pick any that fit)')}</div>
+          <div class="col">
+            {POSTURE.map((x) => {
+              const on = h.posture.includes(x.id);
+              return <button class={`chip ${on ? 'on' : ''}`} style={{ justifyContent: 'space-between', padding: '12px 14px', textAlign: 'start' }} onClick={() => upH({ posture: toggle(h.posture, x.id) })}>
+                <span><b>{t(x.label)}</b><br /><span style={{ fontSize: '13px', opacity: 0.8 }}>{t(x.hint)}</span></span>{on && <Icon.check />}
+              </button>;
+            })}
+          </div>
+          {(h.posture.includes('roundShoulders') || h.posture.includes('forwardHead')) && <div class="tiny mt8">{t('Your plan will add upper-back work to every workout, a chest stretch to every cool-down, and a 5-minute rest-day posture routine.')}</div>}
+          <div class="section-title">{t('Muscles you most want to grow (up to 3)')}</div>
+          <div class="row wrap">
+            {PRIORITY.map((x) => {
+              const on = h.priority.includes(x.id);
+              return <button class={`chip ${on ? 'on' : ''}`} disabled={!on && h.priority.length >= 3} onClick={() => upH({ priority: toggle(h.priority, x.id) })}>{t(x.label)}</button>;
+            })}
+          </div>
+          <div class="tiny mt8">{t('These get an extra set. Everything else still gets enough to grow.')}</div>
+          <div class="row between mt16 card"><span class="sub">{t('Sleep per night (hours)')}</span><Stepper value={h.sleepHours} step={0.5} min={3} onChange={(v) => upH({ sleepHours: Math.min(12, v) })} /></div>
+        </>
+      );
       case 'food': return (
         <>
           <div class="h1">{t('Food')}</div>
@@ -149,7 +231,7 @@ export function Onboarding({ editing, onDone }: { editing?: boolean; onDone?: ()
     <div class={editing ? 'overlay' : ''} style={editing ? undefined : { height: '100%' }}>
       <div class="screen no-tabs">
         <div class="row mt8">
-          {(step > 0 || editing) && <button class="icon-btn" onClick={() => (step > 0 ? setStep(step - 1) : onDone?.())}><span class="flip"><Icon.back /></span></button>}
+          {(step > 0 || editing) && <button class="icon-btn" aria-label={t('Go back')} onClick={() => (step > 0 ? setStep(step - 1) : onDone?.())}><span class="flip"><Icon.back /></span></button>}
           <div class="steps-dots grow">{steps.map((_, i) => <i class={i <= step ? 'on' : ''} />)}</div>
         </div>
         <div class="mt16">{body()}</div>

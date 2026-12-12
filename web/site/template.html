@@ -308,22 +308,23 @@ footer .wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
     <a class="btn primary" id="dlBtn" href="https://github.com/HanyJr/forma/releases/latest">Download .ipa</a>
   </div>
   <div class="tabs seg" role="tablist" aria-label="Install method">
-    <button role="tab" data-tab="sideloadly" aria-pressed="true">Sideloadly (Mac or Windows)</button>
-    <button role="tab" data-tab="altstore" aria-pressed="false">AltStore</button>
+    <button role="tab" data-tab="altstore" aria-pressed="true">AltStore / SideStore (auto-updates)</button>
+    <button role="tab" data-tab="sideloadly" aria-pressed="false">Sideloadly (Mac or Windows)</button>
   </div>
-  <ol class="steps" data-panel="sideloadly">
+  <ol class="steps" data-panel="sideloadly" hidden>
     <li><b>Download two things</b><p>The Forma <code>.ipa</code> above, and Sideloadly from <a href="https://sideloadly.io" rel="noopener">sideloadly.io</a>. On Windows, also install iTunes and iCloud from Apple's website (not the Microsoft Store).</p></li>
     <li><b>Connect your iPhone</b><p>Plug it in with a cable, unlock it and tap <b>Trust</b>.</p></li>
     <li><b>Drop the .ipa into Sideloadly</b><p>Type your Apple ID email and press <b>Start</b>. Enter your Apple ID password when asked. It's sent only to Apple, to sign the app.</p></li>
     <li><b>Turn on Developer Mode</b><p>On iPhone: Settings → Privacy &amp; Security → <b>Developer Mode</b> → On, then restart.</p></li>
     <li><b>Trust yourself as the developer</b><p>Settings → General → VPN &amp; Device Management → your Apple ID → <b>Trust</b>. Open Forma.</p></li>
   </ol>
-  <ol class="steps" data-panel="altstore" hidden>
-    <li><b>Install AltServer on your computer</b><p>From <a href="https://altstore.io" rel="noopener">altstore.io</a>. Use it to install AltStore on your iPhone over the cable.</p></li>
-    <li><b>Download the Forma .ipa on your iPhone</b><p>Tap Download above in Safari. It saves to Files → Downloads.</p></li>
-    <li><b>Open AltStore → My Apps → +</b><p>Pick the Forma file. AltStore signs it with your Apple ID.</p></li>
-    <li><b>Developer Mode and Trust</b><p>Same as Sideloadly: turn on Developer Mode, then trust your Apple ID in VPN &amp; Device Management.</p></li>
+  <ol class="steps" data-panel="altstore">
+    <li><b>Install AltStore or SideStore</b><p>AltStore from <a href="https://altstore.io" rel="noopener">altstore.io</a> (needs AltServer on a Mac or PC), or SideStore from <a href="https://sidestore.io" rel="noopener">sidestore.io</a>.</p></li>
+    <li><b>Add the Forma source</b><p>In AltStore or SideStore: Sources → <b>+</b> → paste <code>https://hanyjr.github.io/Forma/altstore.json</code></p></li>
+    <li><b>Install Forma</b><p>Open the Forma source and tap <b>Free</b> / <b>Install</b>. New versions appear under My Apps → <b>Update</b>.</p></li>
+    <li><b>Developer Mode and Trust</b><p>Turn on Settings → Privacy &amp; Security → Developer Mode, then trust your Apple ID in VPN &amp; Device Management.</p></li>
   </ol>
+  <div class="note"><b>Updates by itself:</b> from version 1.2, Forma checks this site and installs new versions of the app's screens and plans on its own, with no re-install needed. Bigger changes that need a new app build show up in AltStore or SideStore under My Apps → Update.</div>
   <div class="note"><b>Every 7 days:</b> apps signed with a free Apple ID need re-signing. Re-install the same way (AltStore can refresh by itself over Wi-Fi). <b>Your workouts and profile are kept</b> — re-installing over the top doesn't erase them. For extra safety, use Settings → Back up my data now and then.</div>
 </div></section>
 
@@ -334,6 +335,9 @@ footer .wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
     <details><summary>Does it work offline?</summary><p>Yes — your plan, logging, animations, food and coach all work offline. Only the real-video demos need internet, and if a video can't load, Forma shows the animation instead.</p></details>
     <details><summary>Where is my data?</summary><p>On your iPhone only. Nothing is uploaded. Back it up from Settings to iCloud Drive or Files, and restore it on any phone.</p></details>
     <details><summary>I'm a complete beginner. Is it for me?</summary><p>Yes. Beginners get technique-friendly exercises, conservative starting weights that you adjust on day one, and fast but safe progress.</p></details>
+    <details><summary>I take medicine like Inderal. Is that taken into account?</summary><p>Yes. During setup Forma asks about regular medicines, a short health check and your posture. On a beta-blocker such as Inderal (propranolol) your heart rate stays lower, so Forma judges effort by reps in reserve and breathing, not heart rate, and gives you a longer warm-up. If you answer yes to a health-check question, every set stays one extra rep from failure until you mark that your doctor cleared you.</p></details>
+    <details><summary>Does it help with rounded shoulders?</summary><p>Yes. Choose "Rounded shoulders" and every workout gets face pulls or band pull-aparts that are never cut for time, every cool-down starts with a doorway chest stretch, and rest days get a 5-minute posture routine. That matches the research: strengthening the upper back plus stretching the small chest muscle works better than stretching alone.</p></details>
+    <details><summary>Progress photos?</summary><p>Every 4 weeks Forma reminds you to take front, side and back photos. Compare any two dates with a before/after slider, with your weight change, and share the comparison. Photos stay on your iPhone and are never uploaded.</p></details>
     <details><summary>Is this medical advice?</summary><p>No. Forma gives general fitness guidance. Sharp, worsening or lasting pain, swelling, numbness or pain at rest are signs to stop and see a doctor or physiotherapist.</p></details>
     <details><summary>Who made the exercise videos?</summary><p>The real-video demos are short public YouTube videos from their creators, played inside the app. The animations are drawn by Forma itself.</p></details>
   </div>

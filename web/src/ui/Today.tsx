@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'preact/hooks';
 import { EX_BY_ID } from '../data/exercises';
-import { cooldown, warmup } from '../data/warmup';
+import { cooldown, postureRoutine, warmup } from '../data/warmup';
+import { healthNotes, routineOpts } from '../engine/health';
+import { hasPostureWork } from '../engine/program';
 import { addDays, DOW_LONG, prettyDate } from '../engine/dates';
 import { targets } from '../engine/nutrition';
 import { buildSession, SESSION_FOCUS, SESSION_TITLE, todayPlan, trainingStreak, weekSchedule } from '../engine/program';
@@ -8,6 +10,7 @@ import { weightTrend } from '../engine/review';
 import { comma, t } from '../i18n';
 import { actions, today, useStore } from '../state/store';
 import { AnimThumb, fmtKg, Icon, Sheet, Stepper } from './common';
+import { PhotoDueCard } from './Photos';
 import { ProposalCard } from './Proposals';
 import { RoutinePlayer } from './Routine';
 
@@ -25,7 +28,10 @@ export function Today({ openWorkout, openExercise, openSettings, goTab }: { open
   const pending = st.proposals.filter((x) => x.status === 'pending');
   const lastReview = st.reviews[st.reviews.length - 1];
   const [weightSheet, setWeightSheet] = useState(false);
-  const [routine, setRoutine] = useState<'warmup' | 'cooldown' | null>(null);
+  const [routine, setRoutine] = useState<'warmup' | 'cooldown' | 'posture' | null>(null);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const notes = healthNotes(p);
+  const ro = routineOpts(p);
   const todayW = st.weights.find((w) => w.date === d);
   const changes = session?.exercises.filter((e) => e.status === 'increase' || e.status === 'reduce' || e.status === 'pain') ?? [];
   const hour = new Date().getHours();
@@ -135,6 +141,25 @@ export function Today({ openWorkout, openExercise, openSettings, goTab }: { open
         </div>
       </div>
 
+      {notes.filter((n) => n.tone === 'warn' && n.id === 'clear').map((n) => (
+        <div class="card mt12 warn-card" key={n.id}>
+          <div class="h3" style={{ margin: 0 }}>{t(n.title)}</div>
+          <ul class="clean">{n.lines.map((l) => <li>{t(l)}</li>)}</ul>
+        </div>
+      ))}
+
+      {hasPostureWork(p) && !st.active && (!tp.isTrainingDay || tp.doneToday) && (
+        <div class="card mt12">
+          <div class="row" style={{ gap: '12px', alignItems: 'center' }}>
+            <div class="ph-icon"><Icon.stretch /></div>
+            <div class="grow"><div class="h3" style={{ margin: 0 }}>{t('Posture routine (5 min)')}</div><div class="tiny">{t('For rounded shoulders · best on rest days')}</div></div>
+            <button class="btn small" onClick={() => setRoutine('posture')}>{t('Start')}</button>
+          </div>
+        </div>
+      )}
+
+      <PhotoDueCard />
+
       {session && type && !st.active && !tp.doneToday && (
         <>
           <div class="section-title">{t('Today’s exercises')}</div>
@@ -193,6 +218,20 @@ export function Today({ openWorkout, openExercise, openSettings, goTab }: { open
         </div>
       </div>
 
+      {notes.filter((n) => n.id !== 'clear').length > 0 && (
+        <>
+          <div class="section-title">{t('Your health & posture notes')}</div>
+          <div class="card tap" onClick={() => setNotesOpen(!notesOpen)} role="button" aria-expanded={notesOpen}>
+            {notes.filter((n) => n.id !== 'clear').map((n, i) => (
+              <div key={n.id} class={i ? 'divider-top' : ''}>
+                <div class="row between"><div class="h3" style={{ margin: 0, fontSize: '17px' }}>{t(n.title)}</div>{i === 0 && <span class="tiny">{notesOpen ? t('Hide') : t('Show')}</span>}</div>
+                {notesOpen && <ul class="clean">{n.lines.map((l) => <li>{t(l)}</li>)}</ul>}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
       <div class="section-title">{t('Check-in')}</div>
       <div class="card">
         <div class="row between">
@@ -212,7 +251,7 @@ export function Today({ openWorkout, openExercise, openSettings, goTab }: { open
       </div>
 
       {weightSheet && <WeightSheet initial={todayW?.kg ?? p.weightKg} onClose={() => setWeightSheet(false)} />}
-      {routine && type && <RoutinePlayer routine={routine === 'warmup' ? warmup(type) : cooldown(st.workouts[st.workouts.length - 1]?.sessionType ?? type)} onClose={() => setRoutine(null)} onDone={() => { const r = routine; setRoutine(null); if (r === 'warmup') { actions.startWorkout(type); actions.markRoutine('warmup'); openWorkout(); } }} />}
+      {routine && (type || routine === 'posture') && <RoutinePlayer routine={routine === 'posture' ? postureRoutine() : routine === 'warmup' ? warmup(type!, ro) : cooldown(st.workouts[st.workouts.length - 1]?.sessionType ?? type!, ro)} onClose={() => setRoutine(null)} onDone={() => { const r = routine; setRoutine(null); if (r === 'warmup' && type) { actions.startWorkout(type); actions.markRoutine('warmup'); openWorkout(); } }} />}
     </div>
   );
 }

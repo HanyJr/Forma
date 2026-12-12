@@ -11,6 +11,8 @@ import {
 import { historyFor, progressionFor } from './progression';
 import { avgWeight } from './review';
 import { t, list } from '../i18n';
+import { healthNotes } from './health';
+import { hasPostureWork } from './program';
 
 export interface CoachReply { text: string; proposals: Proposal[] }
 
@@ -48,12 +50,37 @@ export const QUICK_QUESTIONS = [
   'Should I increase the weight on my bench press?',
   'I missed leg day. How should I adjust my schedule?',
   'Why was this training split chosen for me?',
+  'How do I fix rounded shoulders?',
+  'I take Inderal. How should I train?',
 ];
 
 export function answer(qRaw: string, state: AppState, today = isoDate()): CoachReply {
   const q = qRaw.replace(/[’‘`]/g, "'").toLowerCase().trim();
   const p = state.profile!;
   const split = effectiveSplit(p);
+
+  // 0) safety first: warning signs during exercise
+  if (/(chest pain|chest hurts|faint|passed out|blacked out|dizz|ألم في صدري|صدري بيوجع|وجع في صدري|دوخ|دايخ|اغمى|أغمى)/.test(q)) {
+    return { text: t('Stop training now and sit down. Chest pain, fainting or strong dizziness during exercise need a doctor before your next workout — if the chest pain is severe or doesn’t ease with rest, call emergency services (123 in Egypt).'), proposals: [] };
+  }
+  // 0b) heart-rate medicine
+  if (/(inderal|propranolol|beta.?blocker|heart rate|pulse|bpm|انديرال|اندرال|إندرال|بروبرانولول|نبض|ضربات القلب|دوا القلب|دواء القلب)/.test(q)) {
+    const note = healthNotes(p).find((n) => n.id === 'beta');
+    const lines = note ? note.lines.map((l) => '• ' + t(l)) : [
+      '• ' + t('Beta-blockers such as Inderal keep your heart rate lower during exercise, so heart-rate zones don’t work. Judge effort by reps in reserve and the talk test instead.'),
+      '• ' + t('If you take one, add it in Settings → Health, medicine & posture so Forma lengthens your warm-up.'),
+    ];
+    return { text: lines.join('\n') + '\n\n' + t('Your doctor knows your heart best — ask them before changing anything about the medicine.'), proposals: [] };
+  }
+  // 0c) posture
+  if (/(round(ed)? shoulder|posture|hunch|slouch|forward head|كتافي مدورة|كتف مدور|اكتاف مدورة|أكتاف مدورة|انحناء|القعدة|وقفتي|محني)/.test(q)) {
+    const on = hasPostureWork(p);
+    return { text: (on ? t('Your plan already fixes this:') : t('Turn on “Rounded shoulders” in Settings → Health, medicine & posture and Forma will:')) + '\n' + [
+      t('Every workout includes face pulls or band pull-aparts, and they are never cut when time is short.'),
+      t('Cool-downs start with a doorway chest stretch for the small chest muscle that pulls the shoulders forward.'),
+      t('On rest days, do the 5-minute posture routine from the Today screen.'),
+    ].map((l) => '• ' + l).join('\n') + '\n\n' + t('Strengthening the upper back does more than stretching alone — consistency over weeks is what changes posture.'), proposals: [] };
+  }
 
   // 1) fewer days this week
   const dayMatch = q.match(/(?:only|just|have|got)?\s*(one|two|three|four|five|six|[1-6])\s*(?:training\s*)?days?/) ?? q.match(/(يومين|تلاته|تلات|ثلاثة|ثلاث|اربعه|اربع|أربع|خمس|ست|[٢-٦]|[2-6])\s*(?:ايام|أيام|يوم)?/);

@@ -1,5 +1,6 @@
 // Builds the GitHub Pages site into ../docs: product page + the live demo build of the app.
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'fs';
+import { createHash } from 'crypto';
 import { RULES, SOURCES } from '../src/data/knowledge';
 const j = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c');
 let html = readFileSync('site/template.html', 'utf8');
@@ -10,4 +11,23 @@ writeFileSync('../docs/index.html', html);
 copyFileSync('dist/demo.html', '../docs/app/index.html');
 copyFileSync('../brand/mark.svg', '../docs/icon.svg');
 writeFileSync('../docs/.nojekyll', '');
-console.log('docs/ built');
+
+// Over-the-air update for the iPhone app: the production web bundle + a manifest the app checks.
+// Needs `node build.mjs --prod` first (dist/index.html must be the production build, not the demo).
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+const prod = readFileSync('dist/index.html');
+if (prod.includes('formaDemo')) throw new Error('dist/index.html is a demo build — run node build.mjs --prod');
+mkdirSync('../docs/update', { recursive: true });
+for (const f of readdirSync('../docs/update')) if (/^forma-.*\.html$/.test(f) && f !== `forma-${pkg.version}.html`) unlinkSync(`../docs/update/${f}`);
+writeFileSync(`../docs/update/forma-${pkg.version}.html`, prod);
+const notes = existsSync('dev/release-notes.txt') ? readFileSync('dev/release-notes.txt', 'utf8').trim() : '';
+writeFileSync('../docs/update/manifest.json', JSON.stringify({
+  version: pkg.version,
+  minShell: pkg.forma?.minShell ?? 2,
+  url: `forma-${pkg.version}.html`,
+  sha256: createHash('sha256').update(prod).digest('hex'),
+  size: prod.length,
+  notes,
+  ipa: 'https://github.com/HanyJr/Forma/releases/latest',
+}, null, 1));
+console.log('docs/ built (update', pkg.version + ')');

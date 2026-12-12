@@ -15,12 +15,15 @@ export function defaultProfile(): Profile {
     activity: 'moderate', mealsPerDay: 4, lactoseFree: false, excludedFoods: [], foodSwaps: {},
     shake: { enabled: true, items: DEFAULT_SHAKE.map((x) => ({ ...x })), name: 'Post-gym shake' },
     calorieAdjust: 0, volumeAdjust: 1, units: 'kg', weekStartsOn: 6,
+    health: defaultHealth(),
   };
 }
+
+export function defaultHealth() { return { meds: [], medNames: '', flags: [], cleared: false, posture: [], sleepHours: 7, priority: [] } as Profile['health']; }
 
 export function emptyState(): AppState {
   return {
     version: 1, profile: null, programStart: isoDate(), seq: 0, swaps: {}, workouts: [], active: null,
-    weights: [], measures: [], checks: [], proposals: [], reviews: [], chat: [], dismissedTips: [], media: 'real', theme: 'dark', lang: 'en', warmupPref: true,
+    weights: [], measures: [], checks: [], photos: [], proposals: [], reviews: [], chat: [], dismissedTips: [], media: 'real', theme: 'dark', lang: 'en', warmupPref: true,
   };
 }

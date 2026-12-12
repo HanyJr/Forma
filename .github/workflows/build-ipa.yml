@@ -68,3 +68,13 @@ jobs:
           tag_name: v${{ steps.ver.outputs.version }}-${{ github.run_number }}
           name: Forma ${{ steps.ver.outputs.version }} (build ${{ github.run_number }})
           files: ios/Forma-${{ steps.ver.outputs.version }}.ipa
+
+      - name: Update the AltStore / SideStore source
+        run: |
+          node .github/altstore.mjs "${{ steps.ver.outputs.version }}" "${{ github.run_number }}" "ios/Forma-${{ steps.ver.outputs.version }}.ipa" "v${{ steps.ver.outputs.version }}-${{ github.run_number }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add docs/altstore.json
+          git commit -m "AltStore source: Forma ${{ steps.ver.outputs.version }} (build ${{ github.run_number }})" || exit 0
+          git pull --rebase origin main
+          git push origin HEAD:main

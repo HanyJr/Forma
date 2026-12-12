@@ -18,7 +18,22 @@ import { Today } from './ui/Today';
 import { WorkoutPlayer, WorkoutSummary } from './ui/Workout';
 import type { WorkoutLog } from './types';
 import type { SessionType } from './types';
-import { actions as A } from './state/store';
+import { actions as A, writeNow } from './state/store';
+import { useUpdate } from './state/update';
+
+/** Small bar when a downloaded update is ready (applies by itself next launch). */
+function UpdateBar({ hidden }: { hidden: boolean }) {
+  const u = useUpdate();
+  const [gone, setGone] = useState('');
+  if (hidden || u.kind !== 'ready' || gone === u.version) return null;
+  return (
+    <div class="update-bar" role="status">
+      <div class="grow"><b>{t('Forma {v} is ready', { v: u.version })}</b><div class="tiny">{u.notes || t('Restart to use it now, or it updates next time you open the app.')}</div></div>
+      <button class="btn small primary" onClick={() => { writeNow(); native.applyUpdate(); }}>{t('Restart')}</button>
+      <button class="icon-btn" aria-label={t('Later')} onClick={() => setGone(u.version)}><Icon.close /></button>
+    </div>
+  );
+}
 
 type Tab = 'today' | 'plan' | 'food' | 'progress' | 'coach';
 
@@ -74,6 +89,7 @@ function App() {
       {workout && st.active && <WorkoutPlayer onClose={() => setWorkout(false)} onSaved={(w) => { setWorkout(false); setSummary(w); }} />}
       {summary && <WorkoutSummary saved={summary} onDone={() => setSummary(null)} />}
       {settings && <Settings onClose={() => setSettings(false)} />}
+      <UpdateBar hidden={workout || !!st.active} />
       <ToastHost />
     </>
   );
@@ -90,3 +106,5 @@ if (typeof __DEMO__ !== 'undefined' && __DEMO__) {
 }
 
 render(<App />, document.getElementById('app')!);
+// tell the iPhone shell this version started fine (it rolls back to the built-in version otherwise)
+setTimeout(() => native.ready(), 0);
