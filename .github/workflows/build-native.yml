@@ -129,11 +129,16 @@ jobs:
           xcrun simctl spawn "$DEV" log show --last 5m --predicate 'process == "Forma"' --style compact 2>/dev/null | grep -iE "error|fault|decode" | tail -60 > screens/log.txt || true
           ls -la screens
 
-      - uses: actions/upload-artifact@v4
+      - name: Push screenshots to the "screens" branch (for review)
         if: always()
-        with:
-          name: screens
-          path: ios/screens/
+        working-directory: ios
+        run: |
+          [ -d screens ] || exit 0
+          mkdir -p /tmp/out && cp screens/log.txt /tmp/out/ 2>/dev/null || true
+          for f in screens/*.png; do sips -s format jpeg -s formatOptions 80 -Z 1400 "$f" --out "/tmp/out/$(basename "${f%.png}").jpg" >/dev/null; done
+          cd /tmp/out && git init -q && git checkout -q -b screens && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898699+github-actions[bot]@users.noreply.github.com" commit -qm "Screenshots ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens
 
       - name: Publish release
         if: ${{ inputs.release }}
