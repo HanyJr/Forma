@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -23,21 +23,19 @@
   --ink:#F3F4EF;--muted:#9B9D95;--dim:#6E7069;--acc:#C8F135;--acc-ink:#0B0C0A;--acc-soft:rgba(200,241,53,.10);--blue:#6E96FF;
   --r:20px;--sys:-apple-system,"SF Pro Display","SF Pro Text",Inter,system-ui,"Segoe UI",Roboto,sans-serif;
   --ar:-apple-system,"SF Arabic","Noto Sans Arabic",Tahoma,sans-serif;--ease:cubic-bezier(.2,.7,.1,1);color-scheme:dark}
-:root[data-theme=light]{--bg:#F3F3EF;--bg2:#ECECE7;--panel:#FFFFFF;--panel2:#F6F6F2;--line:rgba(11,12,10,.08);--line2:rgba(11,12,10,.14);
-  --ink:#0B0C0A;--muted:#5B5D56;--dim:#84867E;--acc-soft:rgba(74,102,0,.09);color-scheme:light}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sys);-webkit-font-smoothing:antialiased;overflow-x:clip}
 img{max-width:100%;display:block}
 a{color:inherit}
-h1,h2,h3{margin:0;font-weight:800;line-height:.98;letter-spacing:-.005em;text-transform:uppercase;text-wrap:balance}
+h1,h2,h3{margin:0;font-weight:800;line-height:1;letter-spacing:-.03em;text-wrap:balance}
+h1 em,h2 em{font-style:normal;color:var(--acc)}
 h1{font-size:clamp(44px,7vw,92px)}
 h2{font-size:clamp(34px,4.6vw,60px)}
 h3{font-size:clamp(22px,2.2vw,28px);line-height:1.08}
 p{margin:0;text-wrap:pretty}
 .wrap{max-width:1200px;margin:0 auto;padding:0 24px}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;font:700 13px/1 var(--sys);letter-spacing:.12em;text-transform:uppercase;color:var(--acc-text,var(--acc))}
-:root[data-theme=light] .eyebrow{--acc-text:#4A6600}
 .lede{font-size:clamp(18px,1.6vw,21px);color:var(--muted);max-width:40ch}
 .muted{color:var(--muted)}
 .ar{font-family:var(--ar);direction:rtl}
@@ -45,13 +43,13 @@ p{margin:0;text-wrap:pretty}
 .skip:focus{left:8px}
 :focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:8px}
 /* buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 22px;border-radius:14px;font:700 16px/1 var(--sys);text-decoration:none;border:0;cursor:pointer;transition:transform .2s var(--ease),background .2s,box-shadow .2s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 26px;border-radius:999px;font:700 16px/1 var(--sys);text-decoration:none;border:0;cursor:pointer;transition:transform .2s var(--ease),background .2s,box-shadow .2s}
 .btn:active{transform:scale(.97)}
 .btn.primary{background:var(--acc);color:var(--acc-ink);box-shadow:0 10px 40px -12px rgba(200,241,53,.55)}
 .btn.primary:hover{box-shadow:0 14px 48px -10px rgba(200,241,53,.75)}
-.btn.ghost{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.btn.ghost{background:rgba(255,255,255,.06);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
 .btn.ghost:hover{background:var(--panel2)}
-.btn.sm{min-height:40px;padding:0 16px;font-size:14px;border-radius:11px}
+.btn.sm{min-height:42px;padding:0 18px;font-size:14px}
 /* nav */
 nav{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:saturate(1.4) blur(16px);-webkit-backdrop-filter:saturate(1.4) blur(16px);border-bottom:1px solid var(--line)}
 nav .wrap{display:flex;align-items:center;gap:26px;height:64px}
@@ -67,24 +65,68 @@ nav .links a:hover{color:var(--ink)}
 .rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}*{animation:none!important;scroll-behavior:auto!important}}
 /* hero */
-.hero{position:relative;padding:72px 0 40px;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:-20% -10% auto auto;width:900px;height:900px;background:radial-gradient(closest-side,rgba(200,241,53,.13),transparent 70%);pointer-events:none}
-.hero .wrap{display:grid;grid-template-columns:1.08fr .92fr;gap:40px;align-items:center;position:relative}
 .hero h1 em{font-style:normal;color:var(--acc)}
-:root[data-theme=light] .hero h1 em{color:#4A6600}
 .hero .lede{margin:24px 0 32px}
 .ctas{display:flex;gap:12px;flex-wrap:wrap}
 .facts{display:flex;gap:10px 18px;flex-wrap:wrap;margin-top:28px;color:var(--muted);font-size:14px;font-weight:600}
 .facts span{display:inline-flex;align-items:center;gap:7px}
 .facts span::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc)}
-.herostage{position:relative;height:640px;display:grid;place-items:center}
 .float{position:absolute;background:color-mix(in srgb,var(--panel) 86%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:18px;box-shadow:inset 0 0 0 1px var(--line2),0 24px 60px -20px rgba(0,0,0,.6);padding:14px 16px;font-size:14px;animation:bob 7s ease-in-out infinite}
 .float b{display:block;font-size:22px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .float small{color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
-.f1{left:-8px;top:110px}.f2{right:-14px;top:300px;animation-delay:-2.4s}.f3{left:10px;bottom:70px;animation-delay:-4.2s}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-@media (max-width:980px){.hero .wrap{grid-template-columns:1fr}.herostage{height:600px}.f1{left:0}.f2{right:0}}
-@media (max-width:520px){.float{display:none}.herostage{height:auto;padding:8px 0 24px}.device.tilt{transform:none}.strip b{font-size:20px}.strip div{padding:18px 14px}}
+/* hero (barbell) */
+.hero{position:relative;padding:40px 0 30px;overflow:hidden;min-height:min(860px,100svh)}
+.hero .wrap{position:relative;min-height:760px;display:flex;align-items:center}
+.hero .copy{position:relative;z-index:4;max-width:640px}
+.hero .eyebrow{background:rgba(200,241,53,.08);padding:9px 14px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(200,241,53,.25)}
+.hero .lede{margin:26px 0 34px;max-width:30em}
+.facts span::before{content:"✓";width:18px;height:18px;border-radius:50%;background:rgba(200,241,53,.14);color:var(--acc);display:grid;place-items:center;font-size:11px;font-weight:900}
+.stage{position:absolute;right:-330px;top:-20px;width:980px;height:820px;perspective:1800px;pointer-events:none}
+.stage .glow{position:absolute;left:150px;top:80px;width:760px;height:760px;border-radius:50%;background:radial-gradient(closest-side,rgba(200,241,53,.30),rgba(200,241,53,.08) 55%,transparent 72%)}
+.plate{position:absolute;left:210px;top:110px;width:600px;height:600px;transform:rotateY(-38deg) rotateZ(-6deg);filter:drop-shadow(-30px 40px 60px rgba(0,0,0,.8));animation:spin 14s ease-in-out infinite}
+.plate.back{left:290px;top:140px;width:540px;height:540px;opacity:.9;transform:rotateY(-38deg) rotateZ(-6deg) translateZ(-140px);animation:none}
+@keyframes spin{0%,100%{transform:rotateY(-38deg) rotateZ(-6deg)}50%{transform:rotateY(-34deg) rotateZ(-3deg)}}
+.bar{position:absolute;left:-40px;top:398px;width:560px;height:30px;transform:rotateZ(-6deg);z-index:2}
+.bar i{position:absolute;display:block}
+.knurl{left:0;top:4px;width:250px;height:22px;border-radius:11px;background:repeating-linear-gradient(90deg,#3b3d3a 0 3px,#6f726c 3px 6px);box-shadow:inset 0 -6px 10px rgba(0,0,0,.6),inset 0 4px 6px rgba(255,255,255,.25)}
+.collar{left:244px;top:-14px;width:46px;height:58px;border-radius:10px;background:linear-gradient(#d9dbd5,#6a6d67 60%,#222)}
+.sleeve{left:270px;top:0;width:290px;height:30px;border-radius:15px;background:linear-gradient(#f0f1ec,#9ea19a 45%,#3f413d 80%,#1a1b19)}
+.hero .device{position:absolute;z-index:3;left:63%;top:120px;width:260px;transform:rotate(-6deg)}
+.hero .float{position:absolute;z-index:4}
+.f1{left:54%;top:500px}.f2{right:1%;top:650px}
+@media (max-width:1200px){.stage{right:-420px;opacity:.9}.hero .device{left:auto;right:4%}.f1{left:auto;right:26%}.f2{display:none}}
+@media (max-width:900px){.hero{min-height:0}.hero .wrap{flex-direction:column;align-items:stretch;min-height:0}
+ .hero .copy{order:1}.stage{order:2;position:relative;right:auto;top:0;margin:10px auto 0;width:100%;height:440px;opacity:1}
+ .plate{left:50%;top:0;width:400px;height:400px;margin-left:-160px}.plate.back{left:50%;top:22px;width:360px;height:360px;margin-left:-100px}
+ .bar{left:-10%;top:185px;width:62%}.bar .knurl{width:40%}.bar .collar{left:38%}.bar .sleeve{left:43%;width:57%}
+ .stage .glow{left:50%;top:-80px;width:560px;height:560px;margin-left:-280px}
+ .hero .device{order:3;position:relative;left:auto;right:auto;top:auto;margin:-250px auto 0;transform:rotate(-5deg);width:230px}.f1,.f2{display:none}}
+@media (max-width:520px){.stage{height:340px}.plate{width:320px;height:320px;margin-left:-120px}.plate.back{width:290px;height:290px;margin-left:-70px;top:16px}.bar{top:146px}.hero .device{width:210px;margin-top:-200px}}
+/* value strip */
+.vstrip{display:grid;grid-template-columns:repeat(3,1fr);border-radius:24px;background:linear-gradient(135deg,rgba(200,241,53,.10),rgba(255,255,255,.02) 40%);box-shadow:inset 0 0 0 1px var(--line);margin-top:30px}
+.vstrip div{padding:26px 30px;display:flex;gap:16px;align-items:center;border-inline-start:1px solid var(--line)}.vstrip div:first-child{border:0}
+.vstrip svg{flex:none;width:30px;height:30px;stroke:var(--acc);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.vstrip b{display:block;font-size:17px}.vstrip span{font-size:14px;color:var(--muted)}
+@media (max-width:820px){.vstrip{grid-template-columns:1fr}.vstrip div{border-inline-start:0;border-top:1px solid var(--line)}}
+/* feature cards */
+.fgrid{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:18px}
+.fgrid .r2{grid-template-columns:1fr 1fr 1.25fr}
+.fc{position:relative;border-radius:28px;background:#131412;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;min-height:600px;padding:34px;isolation:isolate}
+.fc .num{font:700 13px var(--sys);letter-spacing:.16em;text-transform:uppercase;color:var(--acc)}
+.fc h3{font-size:clamp(24px,2.2vw,30px);line-height:1.06;letter-spacing:-.02em;margin:12px 0 10px}
+.fc p{color:var(--muted);font-size:16px;max-width:30em;position:relative;z-index:2}
+.fc ul{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px;font-size:14px;color:var(--muted);position:relative;z-index:2}
+.fc li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:2px;background:var(--acc);margin-right:9px;vertical-align:middle}
+.fc .device{position:absolute;width:230px;left:50%;bottom:-200px;transform:translateX(-50%);z-index:1}
+.fc.big{grid-row:span 1}.fc.big .device{left:auto;right:30px;transform:rotate(4deg);bottom:-210px}
+.fc.big p,.fc.big ul{max-width:300px}
+.fc.big::after{content:"";position:absolute;right:-140px;bottom:-160px;width:520px;height:520px;border-radius:50%;background:radial-gradient(closest-side,rgba(200,241,53,.24),transparent 70%);z-index:0}
+.fc .float{position:absolute;z-index:3;left:34px;bottom:34px;animation:none}
+.fc .float.mid{left:50%;transform:translateX(-50%);bottom:56px;width:250px}
+.fc.ar p,.fc.ar h3{}
+@media (max-width:1000px){.fgrid{grid-template-columns:1fr 1fr}.fc.big{grid-column:span 2}}
+@media (max-width:640px){.fgrid{grid-template-columns:1fr}.fc.big{grid-column:auto}.fc.big .device{right:50%;transform:translateX(50%) rotate(4deg)}.fc.big p,.fc.big ul{max-width:none}.fc{min-height:640px}}
 /* device */
 .device{position:relative;width:min(300px,78vw);aspect-ratio:1206/2622;border-radius:48px;padding:10px;background:linear-gradient(145deg,#2a2c27,#0e0f0d);box-shadow:inset 0 0 0 1.5px #3a3c36,0 50px 100px -40px rgba(0,0,0,.8),0 0 0 1px rgba(0,0,0,.5)}
 .device img{width:100%;height:100%;object-fit:cover;border-radius:39px;background:#000}
@@ -119,7 +161,6 @@ section{padding:120px 0}
 .wrong li,.right li{margin:10px 0}
 .wrong{list-style:none;padding:0;margin:14px 0 0}.wrong li::before{content:"✕ ";color:#FF5A52;font-weight:800}
 .right{list-style:none;padding:0;margin:14px 0 0}.right li::before{content:"✓ ";color:var(--acc);font-weight:800}
-:root[data-theme=light] .right li::before{color:#4A6600}
 @media (max-width:820px){.problem{grid-template-columns:1fr}}
 /* feature rows */
 .feat{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center;padding:56px 0;border-top:1px solid var(--line)}
@@ -138,7 +179,6 @@ section{padding:120px 0}
 .bento .card{padding:24px}
 .bento .card .ic{width:40px;height:40px;border-radius:11px;background:var(--acc-soft);display:grid;place-items:center;margin-bottom:16px}
 .bento .card .ic svg{width:22px;height:22px;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-:root[data-theme=light] .bento .card .ic svg{stroke:#4A6600}
 .bento h4{margin:0 0 6px;font-size:18px}
 .bento p{color:var(--muted);font-size:15px}
 @media (max-width:900px){.bento{grid-template-columns:1fr 1fr}}@media (max-width:560px){.bento{grid-template-columns:1fr}}
@@ -152,7 +192,6 @@ section{padding:120px 0}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:s}
 .steps .card{position:relative;padding-top:64px}
 .steps .card::before{counter-increment:s;content:"0" counter(s);position:absolute;top:22px;left:28px;font:800 15px var(--sys);letter-spacing:.14em;color:var(--acc)}
-:root[data-theme=light] .steps .card::before{color:#4A6600}
 @media (max-width:820px){.steps{grid-template-columns:1fr}}
 /* why */
 .why{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
@@ -162,7 +201,6 @@ section{padding:120px 0}
 .rules{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
 .rule{padding:16px 18px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);font-size:15px;color:var(--muted)}
 .rule em{font-style:normal;font:700 11px var(--sys);letter-spacing:.1em;text-transform:uppercase;color:var(--acc);display:block;margin-bottom:6px}
-:root[data-theme=light] .rule em{color:#4A6600}
 .sources{columns:2;column-gap:28px;font-size:13px;color:var(--dim);margin-top:30px;padding-inline-start:18px}
 .sources li{margin:4px 0;break-inside:avoid}.sources a{color:var(--muted)}
 @media (max-width:820px){.rules{grid-template-columns:1fr}.sources{columns:1}}
@@ -177,7 +215,6 @@ section{padding:120px 0}
 ol.howto{margin:0;padding:0;list-style:none;counter-reset:h;display:grid;gap:10px}
 ol.howto li{counter-increment:h;display:grid;grid-template-columns:34px 1fr;gap:12px;background:var(--panel);padding:16px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);font-size:15px;color:var(--muted)}
 ol.howto li::before{content:counter(h);width:30px;height:30px;border-radius:50%;background:var(--acc-soft);color:var(--acc);display:grid;place-items:center;font-weight:800}
-:root[data-theme=light] ol.howto li::before{color:#4A6600}
 ol.howto b{color:var(--ink)}
 code{font:600 13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--panel2);padding:2px 6px;border-radius:6px;word-break:break-all}
 ol.howto[hidden]{display:none}
@@ -210,41 +247,57 @@ footer a{display:block;color:var(--muted);text-decoration:none;margin:7px 0}foot
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Forma home"><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="var(--acc)" d="M47 59 A23 23 0 0 1 70 36 H186 A23 23 0 0 1 186 82 H103 A10 10 0 0 0 93 92 V85 A23 23 0 0 1 47 85 Z M47 149 A23 23 0 0 1 70 126 H150 A23 23 0 0 1 150 172 H103 A10 10 0 0 0 93 182 V197 A23 23 0 0 1 47 197 Z"/></svg>FORMA</a>
     <div class="links"><a href="#features">Features</a><a href="#how">How it works</a><a href="#demo">Try it</a><a href="#science">Science</a><a href="#faq">FAQ</a></div>
-    <button class="iconbtn" id="theme" aria-label="Switch light or dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
-    <a class="btn primary sm navcta" href="#install">Get Forma</a>
+        <a class="btn primary sm navcta" href="#install">Get Forma</a>
   </div>
 </nav>
 
 <main id="main">
 <header class="hero" id="top">
   <div class="wrap">
-    <div class="rv">
+    <div class="stage"><div class="glow"></div><svg viewBox="0 0 600 600" class="plate back" aria-hidden="true">
+<defs><radialGradient id="rubb" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="#2b2d2b"/><stop offset=".55" stop-color="#151614"/><stop offset="1" stop-color="#070807"/></radialGradient>
+<radialGradient id="hubb" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#e9ebe6"/><stop offset=".35" stop-color="#9da19a"/><stop offset=".7" stop-color="#4b4e4a"/><stop offset="1" stop-color="#1c1d1b"/></radialGradient>
+<linearGradient id="rimb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C8F135" stop-opacity=".95"/><stop offset=".35" stop-color="#C8F135" stop-opacity=".15"/><stop offset="1" stop-color="#C8F135" stop-opacity="0"/></linearGradient>
+<radialGradient id="ringb"><stop offset=".86" stop-color="#0d0e0c"/><stop offset=".92" stop-color="#2a2c29"/><stop offset="1" stop-color="#0b0c0a"/></radialGradient></defs>
+<circle cx="300" cy="300" r="296" fill="url(#rubb)"/><g stroke="#2a2c2a" stroke-width="5"><line x1="562.0" y1="300.0" x2="592.0" y2="300.0"/><line x1="561.4" y1="318.3" x2="591.3" y2="320.4"/><line x1="559.5" y1="336.5" x2="589.2" y2="340.6"/><line x1="556.3" y1="354.5" x2="585.6" y2="360.7"/><line x1="551.9" y1="372.2" x2="580.7" y2="380.5"/><line x1="546.2" y1="389.6" x2="574.4" y2="399.9"/><line x1="539.3" y1="406.6" x2="566.8" y2="418.8"/><line x1="531.3" y1="423.0" x2="557.8" y2="437.1"/><line x1="522.2" y1="438.8" x2="547.6" y2="454.7"/><line x1="512.0" y1="454.0" x2="536.2" y2="471.6"/><line x1="500.7" y1="468.4" x2="523.7" y2="487.7"/><line x1="488.5" y1="482.0" x2="510.0" y2="502.8"/><line x1="475.3" y1="494.7" x2="495.4" y2="517.0"/><line x1="461.3" y1="506.5" x2="479.8" y2="530.1"/><line x1="446.5" y1="517.2" x2="463.3" y2="542.1"/><line x1="431.0" y1="526.9" x2="446.0" y2="552.9"/><line x1="414.9" y1="535.5" x2="428.0" y2="562.4"/><line x1="398.1" y1="542.9" x2="409.4" y2="570.7"/><line x1="381.0" y1="549.2" x2="390.2" y2="577.7"/><line x1="363.4" y1="554.2" x2="370.6" y2="583.3"/><line x1="345.5" y1="558.0" x2="350.7" y2="587.6"/><line x1="327.4" y1="560.6" x2="330.5" y2="590.4"/><line x1="309.1" y1="561.8" x2="310.2" y2="591.8"/><line x1="290.9" y1="561.8" x2="289.8" y2="591.8"/><line x1="272.6" y1="560.6" x2="269.5" y2="590.4"/><line x1="254.5" y1="558.0" x2="249.3" y2="587.6"/><line x1="236.6" y1="554.2" x2="229.4" y2="583.3"/><line x1="219.0" y1="549.2" x2="209.8" y2="577.7"/><line x1="201.9" y1="542.9" x2="190.6" y2="570.7"/><line x1="185.1" y1="535.5" x2="172.0" y2="562.4"/><line x1="169.0" y1="526.9" x2="154.0" y2="552.9"/><line x1="153.5" y1="517.2" x2="136.7" y2="542.1"/><line x1="138.7" y1="506.5" x2="120.2" y2="530.1"/><line x1="124.7" y1="494.7" x2="104.6" y2="517.0"/><line x1="111.5" y1="482.0" x2="90.0" y2="502.8"/><line x1="99.3" y1="468.4" x2="76.3" y2="487.7"/><line x1="88.0" y1="454.0" x2="63.8" y2="471.6"/><line x1="77.8" y1="438.8" x2="52.4" y2="454.7"/><line x1="68.7" y1="423.0" x2="42.2" y2="437.1"/><line x1="60.7" y1="406.6" x2="33.2" y2="418.8"/><line x1="53.8" y1="389.6" x2="25.6" y2="399.9"/><line x1="48.1" y1="372.2" x2="19.3" y2="380.5"/><line x1="43.7" y1="354.5" x2="14.4" y2="360.7"/><line x1="40.5" y1="336.5" x2="10.8" y2="340.6"/><line x1="38.6" y1="318.3" x2="8.7" y2="320.4"/><line x1="38.0" y1="300.0" x2="8.0" y2="300.0"/><line x1="38.6" y1="281.7" x2="8.7" y2="279.6"/><line x1="40.5" y1="263.5" x2="10.8" y2="259.4"/><line x1="43.7" y1="245.5" x2="14.4" y2="239.3"/><line x1="48.1" y1="227.8" x2="19.3" y2="219.5"/><line x1="53.8" y1="210.4" x2="25.6" y2="200.1"/><line x1="60.7" y1="193.4" x2="33.2" y2="181.2"/><line x1="68.7" y1="177.0" x2="42.2" y2="162.9"/><line x1="77.8" y1="161.2" x2="52.4" y2="145.3"/><line x1="88.0" y1="146.0" x2="63.8" y2="128.4"/><line x1="99.3" y1="131.6" x2="76.3" y2="112.3"/><line x1="111.5" y1="118.0" x2="90.0" y2="97.2"/><line x1="124.7" y1="105.3" x2="104.6" y2="83.0"/><line x1="138.7" y1="93.5" x2="120.2" y2="69.9"/><line x1="153.5" y1="82.8" x2="136.7" y2="57.9"/><line x1="169.0" y1="73.1" x2="154.0" y2="47.1"/><line x1="185.1" y1="64.5" x2="172.0" y2="37.6"/><line x1="201.9" y1="57.1" x2="190.6" y2="29.3"/><line x1="219.0" y1="50.8" x2="209.8" y2="22.3"/><line x1="236.6" y1="45.8" x2="229.4" y2="16.7"/><line x1="254.5" y1="42.0" x2="249.3" y2="12.4"/><line x1="272.6" y1="39.4" x2="269.5" y2="9.6"/><line x1="290.9" y1="38.2" x2="289.8" y2="8.2"/><line x1="309.1" y1="38.2" x2="310.2" y2="8.2"/><line x1="327.4" y1="39.4" x2="330.5" y2="9.6"/><line x1="345.5" y1="42.0" x2="350.7" y2="12.4"/><line x1="363.4" y1="45.8" x2="370.6" y2="16.7"/><line x1="381.0" y1="50.8" x2="390.2" y2="22.3"/><line x1="398.1" y1="57.1" x2="409.4" y2="29.3"/><line x1="414.9" y1="64.5" x2="428.0" y2="37.6"/><line x1="431.0" y1="73.1" x2="446.0" y2="47.1"/><line x1="446.5" y1="82.8" x2="463.3" y2="57.9"/><line x1="461.3" y1="93.5" x2="479.8" y2="69.9"/><line x1="475.3" y1="105.3" x2="495.4" y2="83.0"/><line x1="488.5" y1="118.0" x2="510.0" y2="97.2"/><line x1="500.7" y1="131.6" x2="523.7" y2="112.3"/><line x1="512.0" y1="146.0" x2="536.2" y2="128.4"/><line x1="522.2" y1="161.2" x2="547.6" y2="145.3"/><line x1="531.3" y1="177.0" x2="557.8" y2="162.9"/><line x1="539.3" y1="193.4" x2="566.8" y2="181.2"/><line x1="546.2" y1="210.4" x2="574.4" y2="200.1"/><line x1="551.9" y1="227.8" x2="580.7" y2="219.5"/><line x1="556.3" y1="245.5" x2="585.6" y2="239.3"/><line x1="559.5" y1="263.5" x2="589.2" y2="259.4"/><line x1="561.4" y1="281.7" x2="591.3" y2="279.6"/></g>
+<circle cx="300" cy="300" r="258" fill="none" stroke="#0a0b09" stroke-width="10"/><circle cx="300" cy="300" r="228" fill="url(#ringb)"/>
+<g fill="none" stroke="#3a3c39" stroke-width="2" opacity=".7"><circle cx="300" cy="300" r="200"/><circle cx="300" cy="300" r="120"/></g>
+<text x="300" y="150" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="900" font-size="44" fill="#2c2e2b" letter-spacing="6">20 KG</text>
+<text x="300" y="478" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="900" font-size="30" fill="#2c2e2b" letter-spacing="10">FORMA</text>
+<circle cx="300" cy="300" r="92" fill="url(#hubb)"/><circle cx="300" cy="300" r="62" fill="#0e0f0d"/><circle cx="300" cy="300" r="52" fill="url(#hubb)" opacity=".85"/>
+<circle cx="300" cy="300" r="296" fill="none" stroke="url(#rimb)" stroke-width="7"/></svg><svg viewBox="0 0 600 600" class="plate" aria-hidden="true">
+<defs><radialGradient id="rubf" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="#2b2d2b"/><stop offset=".55" stop-color="#151614"/><stop offset="1" stop-color="#070807"/></radialGradient>
+<radialGradient id="hubf" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#e9ebe6"/><stop offset=".35" stop-color="#9da19a"/><stop offset=".7" stop-color="#4b4e4a"/><stop offset="1" stop-color="#1c1d1b"/></radialGradient>
+<linearGradient id="rimf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C8F135" stop-opacity=".95"/><stop offset=".35" stop-color="#C8F135" stop-opacity=".15"/><stop offset="1" stop-color="#C8F135" stop-opacity="0"/></linearGradient>
+<radialGradient id="ringf"><stop offset=".86" stop-color="#0d0e0c"/><stop offset=".92" stop-color="#2a2c29"/><stop offset="1" stop-color="#0b0c0a"/></radialGradient></defs>
+<circle cx="300" cy="300" r="296" fill="url(#rubf)"/><g stroke="#2a2c2a" stroke-width="5"><line x1="562.0" y1="300.0" x2="592.0" y2="300.0"/><line x1="561.4" y1="318.3" x2="591.3" y2="320.4"/><line x1="559.5" y1="336.5" x2="589.2" y2="340.6"/><line x1="556.3" y1="354.5" x2="585.6" y2="360.7"/><line x1="551.9" y1="372.2" x2="580.7" y2="380.5"/><line x1="546.2" y1="389.6" x2="574.4" y2="399.9"/><line x1="539.3" y1="406.6" x2="566.8" y2="418.8"/><line x1="531.3" y1="423.0" x2="557.8" y2="437.1"/><line x1="522.2" y1="438.8" x2="547.6" y2="454.7"/><line x1="512.0" y1="454.0" x2="536.2" y2="471.6"/><line x1="500.7" y1="468.4" x2="523.7" y2="487.7"/><line x1="488.5" y1="482.0" x2="510.0" y2="502.8"/><line x1="475.3" y1="494.7" x2="495.4" y2="517.0"/><line x1="461.3" y1="506.5" x2="479.8" y2="530.1"/><line x1="446.5" y1="517.2" x2="463.3" y2="542.1"/><line x1="431.0" y1="526.9" x2="446.0" y2="552.9"/><line x1="414.9" y1="535.5" x2="428.0" y2="562.4"/><line x1="398.1" y1="542.9" x2="409.4" y2="570.7"/><line x1="381.0" y1="549.2" x2="390.2" y2="577.7"/><line x1="363.4" y1="554.2" x2="370.6" y2="583.3"/><line x1="345.5" y1="558.0" x2="350.7" y2="587.6"/><line x1="327.4" y1="560.6" x2="330.5" y2="590.4"/><line x1="309.1" y1="561.8" x2="310.2" y2="591.8"/><line x1="290.9" y1="561.8" x2="289.8" y2="591.8"/><line x1="272.6" y1="560.6" x2="269.5" y2="590.4"/><line x1="254.5" y1="558.0" x2="249.3" y2="587.6"/><line x1="236.6" y1="554.2" x2="229.4" y2="583.3"/><line x1="219.0" y1="549.2" x2="209.8" y2="577.7"/><line x1="201.9" y1="542.9" x2="190.6" y2="570.7"/><line x1="185.1" y1="535.5" x2="172.0" y2="562.4"/><line x1="169.0" y1="526.9" x2="154.0" y2="552.9"/><line x1="153.5" y1="517.2" x2="136.7" y2="542.1"/><line x1="138.7" y1="506.5" x2="120.2" y2="530.1"/><line x1="124.7" y1="494.7" x2="104.6" y2="517.0"/><line x1="111.5" y1="482.0" x2="90.0" y2="502.8"/><line x1="99.3" y1="468.4" x2="76.3" y2="487.7"/><line x1="88.0" y1="454.0" x2="63.8" y2="471.6"/><line x1="77.8" y1="438.8" x2="52.4" y2="454.7"/><line x1="68.7" y1="423.0" x2="42.2" y2="437.1"/><line x1="60.7" y1="406.6" x2="33.2" y2="418.8"/><line x1="53.8" y1="389.6" x2="25.6" y2="399.9"/><line x1="48.1" y1="372.2" x2="19.3" y2="380.5"/><line x1="43.7" y1="354.5" x2="14.4" y2="360.7"/><line x1="40.5" y1="336.5" x2="10.8" y2="340.6"/><line x1="38.6" y1="318.3" x2="8.7" y2="320.4"/><line x1="38.0" y1="300.0" x2="8.0" y2="300.0"/><line x1="38.6" y1="281.7" x2="8.7" y2="279.6"/><line x1="40.5" y1="263.5" x2="10.8" y2="259.4"/><line x1="43.7" y1="245.5" x2="14.4" y2="239.3"/><line x1="48.1" y1="227.8" x2="19.3" y2="219.5"/><line x1="53.8" y1="210.4" x2="25.6" y2="200.1"/><line x1="60.7" y1="193.4" x2="33.2" y2="181.2"/><line x1="68.7" y1="177.0" x2="42.2" y2="162.9"/><line x1="77.8" y1="161.2" x2="52.4" y2="145.3"/><line x1="88.0" y1="146.0" x2="63.8" y2="128.4"/><line x1="99.3" y1="131.6" x2="76.3" y2="112.3"/><line x1="111.5" y1="118.0" x2="90.0" y2="97.2"/><line x1="124.7" y1="105.3" x2="104.6" y2="83.0"/><line x1="138.7" y1="93.5" x2="120.2" y2="69.9"/><line x1="153.5" y1="82.8" x2="136.7" y2="57.9"/><line x1="169.0" y1="73.1" x2="154.0" y2="47.1"/><line x1="185.1" y1="64.5" x2="172.0" y2="37.6"/><line x1="201.9" y1="57.1" x2="190.6" y2="29.3"/><line x1="219.0" y1="50.8" x2="209.8" y2="22.3"/><line x1="236.6" y1="45.8" x2="229.4" y2="16.7"/><line x1="254.5" y1="42.0" x2="249.3" y2="12.4"/><line x1="272.6" y1="39.4" x2="269.5" y2="9.6"/><line x1="290.9" y1="38.2" x2="289.8" y2="8.2"/><line x1="309.1" y1="38.2" x2="310.2" y2="8.2"/><line x1="327.4" y1="39.4" x2="330.5" y2="9.6"/><line x1="345.5" y1="42.0" x2="350.7" y2="12.4"/><line x1="363.4" y1="45.8" x2="370.6" y2="16.7"/><line x1="381.0" y1="50.8" x2="390.2" y2="22.3"/><line x1="398.1" y1="57.1" x2="409.4" y2="29.3"/><line x1="414.9" y1="64.5" x2="428.0" y2="37.6"/><line x1="431.0" y1="73.1" x2="446.0" y2="47.1"/><line x1="446.5" y1="82.8" x2="463.3" y2="57.9"/><line x1="461.3" y1="93.5" x2="479.8" y2="69.9"/><line x1="475.3" y1="105.3" x2="495.4" y2="83.0"/><line x1="488.5" y1="118.0" x2="510.0" y2="97.2"/><line x1="500.7" y1="131.6" x2="523.7" y2="112.3"/><line x1="512.0" y1="146.0" x2="536.2" y2="128.4"/><line x1="522.2" y1="161.2" x2="547.6" y2="145.3"/><line x1="531.3" y1="177.0" x2="557.8" y2="162.9"/><line x1="539.3" y1="193.4" x2="566.8" y2="181.2"/><line x1="546.2" y1="210.4" x2="574.4" y2="200.1"/><line x1="551.9" y1="227.8" x2="580.7" y2="219.5"/><line x1="556.3" y1="245.5" x2="585.6" y2="239.3"/><line x1="559.5" y1="263.5" x2="589.2" y2="259.4"/><line x1="561.4" y1="281.7" x2="591.3" y2="279.6"/></g>
+<circle cx="300" cy="300" r="258" fill="none" stroke="#0a0b09" stroke-width="10"/><circle cx="300" cy="300" r="228" fill="url(#ringf)"/>
+<g fill="none" stroke="#3a3c39" stroke-width="2" opacity=".7"><circle cx="300" cy="300" r="200"/><circle cx="300" cy="300" r="120"/></g>
+<text x="300" y="150" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="900" font-size="44" fill="#2c2e2b" letter-spacing="6">20 KG</text>
+<text x="300" y="478" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="900" font-size="30" fill="#2c2e2b" letter-spacing="10">FORMA</text>
+<circle cx="300" cy="300" r="92" fill="url(#hubf)"/><circle cx="300" cy="300" r="62" fill="#0e0f0d"/><circle cx="300" cy="300" r="52" fill="url(#hubf)" opacity=".85"/>
+<circle cx="300" cy="300" r="296" fill="none" stroke="url(#rimf)" stroke-width="7"/></svg><div class="bar" aria-hidden="true"><i class="knurl"></i><i class="collar"></i><i class="sleeve"></i></div></div>
+    <div class="device"><img src="media/n/today.webp" alt="Forma's Today screen: Lower A, 55 minutes, protein target and this week" width="1206" height="2622"></div>
+    <div class="float f1"><small>Rest</small><b id="rest">2:30</b><span class="muted">Next: Bench Press · set 3</span></div>
+    <div class="float f2"><small>Plan adapted</small><b>+1 set · Chest</b><span class="muted">from your check-in</span></div>
+    <div class="copy rv">
       <span class="eyebrow">Free · iPhone · English &amp; <span class="ar">عربي</span></span>
-      <h1 style="margin-top:18px">Train with a plan that <em>learns you.</em></h1>
-      <p class="lede">Forma builds your program, picks your starting weights, logs every set and adjusts after every workout — from how your muscles actually recovered. It plans your food too. No account, no ads, nothing leaves your phone.</p>
+      <h1 style="margin-top:24px">The strength coach that <em>learns you.</em></h1>
+      <p class="lede">Forma builds your plan, picks your weights, logs every set and adapts after every workout. It plans your food too. Free, private, and it works offline.</p>
       <div class="ctas">
         <a class="btn primary" href="#install"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>Download for iPhone</a>
-        <a class="btn ghost" href="#film">Watch the film · 1:00</a>
+        <a class="btn ghost" href="#film"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Watch the film</a>
       </div>
-      <div class="facts"><span>No account</span><span>No ads or subscription</span><span>Works offline</span><span>Your data stays on your phone</span></div>
-    </div>
-    <div class="herostage rv">
-      <div class="device tilt"><img src="media/n/today.webp" alt="Forma's Today screen: Lower A workout, 55 minutes, protein target and this week's schedule" width="1206" height="2622"></div>
-      <div class="float f1"><small>Rest</small><b id="rest">2:30</b><span class="muted">Next: Bench Press · set 3</span></div>
-      <div class="float f2"><small>Plan adapted</small><b>+1 set · Chest</b><span class="muted">from your check-in</span></div>
-      <div class="float f3"><small>Suggested start</small><b>27.5 kg</b><span class="muted">56 kg · beginner</span></div>
+      <div class="facts"><span>No account</span><span>No ads</span><span>Works offline</span><span>Data stays on your phone</span></div>
     </div>
   </div>
+  <div class="wrap"><div class="vstrip rv">
+    <div><svg viewBox="0 0 24 24"><path d="M3 12h2M19 12h2M7 7v10M17 7v10M10 9v6M14 9v6M10 12h4"/></svg><p style="margin:0"><b>Train smarter</b><span>The right split, in the right order</span></p></div>
+    <div><svg viewBox="0 0 24 24"><path d="M5 19V14M10 19V10M15 19V7M20 19V4"/></svg><p style="margin:0"><b>Progress faster</b><span>Exact weights, every session</span></p></div>
+    <div><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><p style="margin:0"><b>No guessing</b><span>Check-ins adapt your plan</span></p></div>
+  </div></div>
 </header>
 
-<div class="strip" aria-label="At a glance">
-  <div class="wrap">
-    <div><b>58</b><span>exercises with demos</span></div>
-    <div><b>3 splits</b><span>Upper/Lower, PPL, Full body</span></div>
-    <div><b>2 languages</b><span>English · Egyptian Arabic</span></div>
-    <div><b>0</b><span>accounts, ads or fees</span></div>
-  </div>
-</div>
 
 <section class="film" id="film" aria-label="Film">
   <div class="wrap rv">
@@ -266,73 +319,20 @@ footer a{display:block;color:var(--muted);text-decoration:none;margin:7px 0}foot
   </div>
 </section>
 
-<section id="features" aria-labelledby="ft" style="padding-top:40px">
+<section id="features" aria-labelledby="ft">
   <div class="wrap">
-    <div class="head rv"><span class="eyebrow">Features</span><h2 id="ft" style="margin-top:14px">Everything a coach does. In your pocket.</h2></div>
-
-    <article class="feat rv">
-      <div><div class="num">01 · Your plan</div><h3>The right split, in the right order.</h3>
-        <p class="lede">Tell Forma your days and minutes. It recommends Upper/Lower, Push/Pull/Legs or Full body — and shows why. You choose; it builds the sessions.</p>
-        <ul><li><b>Big lifts first</b>, isolation last, while you're fresh</li><li><b>Weekly sets per muscle</b> kept in the range linked to the most growth</li><li><b>Miss a day?</b> The next session picks up where you left off</li><li><b>Deload weeks</b> built in every block</li></ul></div>
-      <div class="media"><div class="device sm"><img loading="lazy" src="media/n/plan.webp" alt="Plan screen recommending Upper / Lower with reasons" width="1206" height="2622"></div><div class="device sm"><img loading="lazy" src="media/n/bodymap.webp" alt="Body map showing this week's training per muscle" width="1206" height="2622"></div></div>
-    </article>
-
-    <article class="feat rv">
-      <div><div class="num">02 · Weights</div><h3>It knows what to lift. Even on day one.</h3>
-        <p class="lede">Your first weights come from your setup: body weight, experience, age, a pending doctor check or a sensitive joint. After that, every set you log sets the next target.</p>
-        <ul><li><b>Double progression:</b> beat your reps, then the weight goes up</li><li><b>Couldn't finish a set?</b> Log where you stopped — it backs off</li><li><b>Plate calculator</b> for every barbell lift</li><li><b>Warm-up sets</b> worked out for your first big lift</li></ul></div>
-      <div class="media"><div class="device sm"><img loading="lazy" src="media/n/workout.webp" alt="Workout screen with sets, reps, reps in reserve and the next target" width="1206" height="2622"></div></div>
-    </article>
-
-    <article class="feat rv">
-      <div><div class="num">03 · In the gym</div><h3>A rest timer on your lock screen.</h3>
-        <p class="lede">Tick a set and the rest starts. The countdown sits on your lock screen and Dynamic Island, with a button to complete the next set without opening the app.</p>
-        <ul><li><b>Live Activity</b> with rest countdown and set progress</li><li><b>+30 s or skip</b> in one tap</li><li><b>Swap</b> any exercise for a ranked alternative</li><li><b>Felt pain?</b> Flag it — the plan avoids that joint</li></ul></div>
-      <div class="media"><div class="device sm"><img loading="lazy" src="media/n/rest.webp" alt="Rest timer counting down during a workout" width="1206" height="2622"></div></div>
-    </article>
-
-    <article class="feat rv">
-      <div><div class="num">04 · It adapts</div><h3>Questions after every workout. Changes before the next.</h3>
-        <p class="lede">How was the pump? Still sore from last time? Was the workload too much? Your answers add or remove sets per muscle for the next session — the method used by Renaissance Periodization.</p>
-        <ul><li><b>Readiness check</b> before training: bad sleep and low energy make today easier</li><li><b>Joint pain</b> lightens lifts that load that joint for 10 days</li><li><b>Weekly review</b> proposes changes — you approve or decline</li><li><b>Rules, not guesses:</b> every change shows why</li></ul></div>
-      <div class="media"><div class="device sm"><img loading="lazy" src="media/n/finish.webp" alt="Muscle check-in: pump, soreness and workload for chest and back" width="1206" height="2622"></div></div>
-    </article>
-
-    <article class="feat rv">
-      <div><div class="num">05 · Every exercise, shown</div><h3>See the move before you do it.</h3>
-        <p class="lede">Real-person photos that loop from start to finish, an animated figure that highlights the working muscles, and an optional video — inside the app, offline.</p>
-        <ul><li><b>Step-by-step cues</b>, breathing, range of motion, common mistakes</li><li><b>S / A / B ratings</b> for how well each exercise builds muscle</li><li><b>Your history</b> and estimated 1-rep max for every lift</li></ul></div>
-      <div class="media"><div class="device sm"><img loading="lazy" src="media/n/exercise.webp" alt="Barbell bench press with a photo demo and muscle-building rating" width="1206" height="2622"></div></div>
-    </article>
-
-    <article class="feat rv">
-      <div><div class="num">06 · Food</div><h3>Meals that fit your goal — and your stomach.</h3>
-        <p class="lede">Daily calories and protein from your body and goal, turned into a week of meals. Lactose intolerant? The plan is built around it. Don't eat something? Tap it away.</p>
-        <ul><li><b>Training and rest days</b> planned separately</li><li><b>Swap or remove</b> any food; totals recalculate</li><li><b>Your post-gym shake</b> with exact amounts</li><li><b>Grocery list</b> for the week</li></ul></div>
-      <div class="media"><div class="device sm"><img loading="lazy" src="media/n/food.webp" alt="Meal plan for a training day with protein, carbs and fat" width="1206" height="2622"></div><div class="device sm"><img loading="lazy" src="media/n/targets.webp" alt="Nutrition targets and how they are calculated" width="1206" height="2622"></div></div>
-    </article>
-
-    <article class="feat rv">
-      <div><div class="num">07 · Progress</div><h3>Proof that it's working.</h3>
-        <p class="lede">A 7-day weight trend that ignores daily noise, strength charts for every lift, your full history — and monthly photos you compare with a before/after slider.</p>
-        <ul><li><b>Strength:</b> last weight and next weight for every exercise</li><li><b>Progress photos</b> every 4 weeks, private, side-by-side sharing</li><li><b>Measurements</b> for what the scale can't show</li></ul></div>
-      <div class="media"><div class="device sm"><img loading="lazy" src="media/n/progress.webp" alt="Body weight trend with 7-day average" width="1206" height="2622"></div><div class="device sm"><img loading="lazy" src="media/n/strength.webp" alt="Strength tab with weights for every lift" width="1206" height="2622"></div></div>
-    </article>
-
-    <article class="feat rv">
-      <div><div class="num">08 · Coach</div><h3>Ask anything. Get your answer, not a generic one.</h3>
-        <p class="lede">"Should I increase my bench?" "I only have 3 days this week." The coach answers from your logged workouts — and can change the plan with your approval. Optional: connect a free AI model for open questions.</p>
-        <ul><li><b>Safety first:</b> chest pain or dizziness always gets a stop-and-see-a-doctor answer</li><li><b>Medicine aware:</b> on a beta-blocker, effort is judged by reps in reserve, not heart rate</li><li><b>AI never changes</b> your plan, weights or safety rules</li></ul></div>
-      <div class="media"><div class="device sm"><img loading="lazy" src="media/n/coach.webp" alt="Coach chat screen with suggested questions" width="1206" height="2622"></div></div>
-    </article>
-
-    <article class="feat rv">
-      <div><div class="num">09 · بالمصري</div><h3>Fully in Egyptian Arabic.</h3>
-        <p class="lede">Every screen, explanation and coach answer in Egyptian Arabic, right-to-left — with exercise names kept in English, the way you'll hear them in the gym.</p>
-        <ul><li><b>Switch any time</b> in Settings</li><li><b>Numbers stay readable</b> in right-to-left text</li></ul></div>
-      <div class="media"><div class="device sm"><img loading="lazy" src="media/n/today-ar.webp" alt="Today screen in Egyptian Arabic" width="1206" height="2622"></div></div>
-    </article>
-
+    <div class="head rv"><span class="eyebrow">Features</span><h2 id="ft" style="margin-top:14px">Everything a coach does. <em>In your pocket.</em></h2></div>
+    <div class="fgrid">
+      <article class="fc big rv"><span class="num">01 · Weights</span><h3>Knows what to lift.<br>From day one.</h3><p>Starting weights from your answers, then the exact next target after every set.</p><ul><li>Double progression</li><li>Plate calculator</li><li>Warm-up sets</li></ul><div class="device sm"><img loading="lazy" src="media/n/workout.webp" alt="Workout screen with sets, reps and the next target" width="1206" height="2622"></div><div class="float"><small>Suggested start</small><b>27.5 kg</b><span class="muted">56 kg · beginner</span></div></article>
+      <article class="fc rv"><span class="num">02 · In the gym</span><h3>Rest timer on your lock screen.</h3><p>Tick a set and the countdown starts — on the lock screen and Dynamic Island.</p><div class="device sm"><img loading="lazy" src="media/n/rest.webp" alt="Rest timer counting down during a workout" width="1206" height="2622"></div><div class="float mid"><small>Rest</small><b>2:26</b><span class="muted">Next: Bench Press · set 3</span></div></article>
+      <article class="fc rv"><span class="num">03 · Your plan</span><h3>The right split, the right order.</h3><p>Upper/Lower, Push/Pull/Legs or Full body — recommended with reasons.</p><div class="device sm"><img loading="lazy" src="media/n/plan.webp" alt="Plan screen recommending Upper / Lower" width="1206" height="2622"></div></article>
+      <article class="fc rv"><span class="num">04 · It adapts</span><h3>Changes after every workout.</h3><p>Pump, soreness and workload set next session's sets per muscle. Joint pain lightens the lifts that load it.</p><div class="device sm"><img loading="lazy" src="media/n/finish.webp" alt="Muscle check-in after a workout" width="1206" height="2622"></div></article>
+      <article class="fc rv"><span class="num">05 · Demos</span><h3>See every move.</h3><p>Real-person photos, an animated figure and video — inside the app, offline.</p><div class="device sm"><img loading="lazy" src="media/n/exercise.webp" alt="Bench press with a photo demo" width="1206" height="2622"></div></article>
+      <article class="fc rv"><span class="num">06 · Food</span><h3>Meals that fit your goal.</h3><p>Calories and protein turned into a week of meals — lactose-free if you need it, any food swappable, with a grocery list.</p><div class="device sm"><img loading="lazy" src="media/n/food.webp" alt="Meal plan for a training day" width="1206" height="2622"></div><div class="float mid"><small>Protein</small><b>124 g</b><span class="muted">at least, every day</span></div></article>
+      <article class="fc rv"><span class="num">07 · Progress</span><h3>Proof it's working.</h3><p>7-day weight trend, strength for every lift, history and monthly photos.</p><div class="device sm"><img loading="lazy" src="media/n/progress.webp" alt="Body weight trend" width="1206" height="2622"></div></article>
+      <article class="fc rv"><span class="num">08 · Coach</span><h3>Ask anything.</h3><p>Answers from your own logs. Safety first; optional free AI for open questions.</p><div class="device sm"><img loading="lazy" src="media/n/coach.webp" alt="Coach chat" width="1206" height="2622"></div></article>
+      <article class="fc rv"><span class="num">09 · بالمصري</span><h3>Fully in Egyptian Arabic.</h3><p>Every screen, right-to-left — exercise names stay in English.</p><div class="device sm"><img loading="lazy" src="media/n/today-ar.webp" alt="Today screen in Egyptian Arabic" width="1206" height="2622"></div></article>
+    </div>
     <div class="bento" style="margin-top:40px">
       <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg></div><h4>Health &amp; posture</h4><p>Medicines, a short health check and posture questions shape the plan. Rounded shoulders get upper-back work every session.</p></div>
       <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 10h8M8 14h5"/></svg></div><h4>Home-screen widget</h4><p>Today's session, protein and your week at a glance — plus lock-screen widgets.</p></div>
@@ -453,9 +453,6 @@ const RULES=[{"kind":"evidence","text":"Train each major muscle group at least t
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 document.getElementById('rules').innerHTML=RULES.slice(0,12).map(r=>`<div class="rule rv"><em>${esc(r.kind)}</em>${esc(r.text)}</div>`).join('');
 document.getElementById('sources').innerHTML=SOURCES.map(s=>`<li>${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.cite)}</a>`:esc(s.cite)}</li>`).join('');
-// theme
-const root=document.documentElement;const saved=localStorage.getItem('forma-site-theme');if(saved)root.dataset.theme=saved;
-document.getElementById('theme').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';localStorage.setItem('forma-site-theme',root.dataset.theme)};
 // reveal on scroll
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
 document.querySelectorAll('.rv').forEach(el=>io.observe(el));

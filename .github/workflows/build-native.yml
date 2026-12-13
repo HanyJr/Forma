@@ -3,7 +3,7 @@ name: Build Forma
 on:
   push:
     branches: [main, native]
-    paths-ignore: ['docs/**', '**.md', 'brand/**']
+    paths-ignore: ['docs/**', '**.md', 'brand/**', 'web/site/**', 'web/dev/**']
   workflow_dispatch:
     inputs:
       release:
