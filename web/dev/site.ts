@@ -6,6 +6,8 @@ const j = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c');
 let html = readFileSync('site/template.html', 'utf8');
 html = html.replace('/*RULES*/[]', j(RULES.map((r) => ({ kind: r.kind, text: r.text }))));
 html = html.replace('/*SOURCES*/[]', j(SOURCES.map((s) => ({ cite: s.cite, url: s.url }))));
+const MARK = readFileSync('../brand/mark-black.svg', 'utf8').match(/ d="([^"]+)"/)![1];
+html = html.split('/*MARK*/').join(MARK);
 mkdirSync('../docs/app', { recursive: true });
 writeFileSync('../docs/index.html', html);
 copyFileSync('dist/demo.html', '../docs/app/index.html');

@@ -93,7 +93,9 @@ jobs:
 
       - name: Screenshots
         working-directory: ios
+        timeout-minutes: 18
         run: |
+          T () { perl -e 'alarm shift; exec @ARGV' "$@"; }
           DEV=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0));const all=Object.entries(d.devices).filter(([k])=>k.includes("iOS")).sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true})).pop()[1];const p=all.find(x=>/iPhone 1\d Pro$/.test(x.name))||all.find(x=>x.name.startsWith("iPhone"));console.log(p.udid)')
           xcrun simctl boot "$DEV" || true
           xcrun simctl bootstatus "$DEV" -b
@@ -103,15 +105,15 @@ jobs:
           shoot () {  # name, screen, lang, theme, seed(1/0)
             xcrun simctl terminate "$DEV" com.hanyjr.forma 2>/dev/null || true
             xcrun simctl uninstall "$DEV" com.hanyjr.forma 2>/dev/null || true
-            xcrun simctl install "$DEV" "$APP"
+            T 60 xcrun simctl install "$DEV" "$APP"
             if [ "$5" = "1" ]; then
               D=$(xcrun simctl get_app_container "$DEV" com.hanyjr.forma data)
               mkdir -p "$D/Library/Application Support"
               node -e 'const s=require("./ci/sample-state.json");s.lang=process.argv[1];s.theme=process.argv[2];require("fs").writeFileSync(process.argv[3],JSON.stringify(s))' "$3" "$4" "$D/Library/Application Support/forma-state.json"
             fi
-            xcrun simctl launch "$DEV" com.hanyjr.forma -FormaScreen "$2" -FormaLang "$3" -FormaTheme "$4"
+            T 30 xcrun simctl launch "$DEV" com.hanyjr.forma -FormaScreen "$2" -FormaLang "$3" -FormaTheme "$4" || true
             sleep 6
-            xcrun simctl io "$DEV" screenshot "screens/$1.png"
+            T 30 xcrun simctl io "$DEV" screenshot "screens/$1.png" || echo "shot $1 failed"
           }
           shoot 01-today today en dark 1
           shoot 02-workout workout en dark 1
@@ -141,13 +143,13 @@ jobs:
           rec () {  # name, screen, theme, seconds
             xcrun simctl terminate "$DEV" com.hanyjr.forma 2>/dev/null || true
             xcrun simctl uninstall "$DEV" com.hanyjr.forma 2>/dev/null || true
-            xcrun simctl install "$DEV" "$APP"
+            T 60 xcrun simctl install "$DEV" "$APP"
             D=$(xcrun simctl get_app_container "$DEV" com.hanyjr.forma data); mkdir -p "$D/Library/Application Support"
             node -e 'const s=require("./ci/sample-state.json");s.lang="en";s.theme=process.argv[1];require("fs").writeFileSync(process.argv[2],JSON.stringify(s))' "$3" "$D/Library/Application Support/forma-state.json"
-            xcrun simctl launch "$DEV" com.hanyjr.forma -FormaScreen "$2" -FormaLang en -FormaTheme "$3"
+            T 30 xcrun simctl launch "$DEV" com.hanyjr.forma -FormaScreen "$2" -FormaLang en -FormaTheme "$3" || true
             sleep 3
-            xcrun simctl io "$DEV" recordVideo --codec h264 --force "screens/$1.mp4" & P=$!
-            sleep "$4"; kill -INT $P; wait $P || true
+            xcrun simctl io "$DEV" recordVideo --codec h264 --force "screens/$1.mp4" > /dev/null 2>&1 & P=$!
+            sleep "$4"; kill -INT $P 2>/dev/null || true; sleep 4; kill -9 $P 2>/dev/null || true
           }
           rec rec-rest rest dark 7
           rec rec-exercise exercise dark 8
@@ -156,7 +158,7 @@ jobs:
           ls -la screens
 
       - name: Push screenshots to the "screens" branch (for review)
-        if: always()
+        if: ${{ !cancelled() || always() }}
         working-directory: ios
         run: |
           [ -d screens ] || exit 0
