@@ -14,7 +14,7 @@ import { photoStatus, POSES, sortedSets, weightNear, measuresNear } from '../eng
 import { platesPerSide, plateText } from '../engine/plates';
 import {
   alternativesFor, buildSession, e1rm, effectiveSplit, hasPostureWork, JOINT_LABEL, nextLoadStep, perMuscleFrequency, recommendSplit, SESSION_FOCUS, SESSION_TITLE,
-  sequenceFor, SPLIT_TITLE, todayPlan, trainingStreak, weekInfo, weeklyVolume, weekSchedule, type PlannedExercise,
+  sequenceFor, SPLIT_TITLE, startLoadFactors, todayPlan, trainingStreak, weekInfo, weeklyVolume, weekSchedule, type PlannedExercise,
 } from '../engine/program';
 import { historyFor, personalRecords, prsInWorkout } from '../engine/progression';
 import { strengthTrend, weightTrend } from '../engine/review';
@@ -122,6 +122,16 @@ export function proposalVM(x: AppState['proposals'][number]) {
 // ---------------------------------------------------------------------------
 // Workout
 // ---------------------------------------------------------------------------
+/** One line explaining a first-session weight from the setup answers. */
+function startWhy(ex: Exercise, p: Profile): string {
+  const f = startLoadFactors(ex, p);
+  const bits = [t('{kg} kg body weight', { kg: p.weightKg }), t(p.experience === 'beginner' ? 'beginner' : p.experience === 'intermediate' ? 'intermediate' : 'advanced')];
+  if (f.ageF !== 1) bits.push(t('age {a}', { a: p.age }));
+  if (f.unclearedF !== 1) bits.push(t('waiting for your doctor’s OK'));
+  if (f.jointF !== 1) bits.push(t('sensitive joint'));
+  return t('Based on: {x}.', { x: bits.join(' · ') });
+}
+
 export function workoutVM() {
   const st = getState();
   const w = st.active;
@@ -160,7 +170,7 @@ export function workoutVM() {
         warmupSets: pe?.role === 'main' && ei === firstMain && e.target.weight > 0 && !e.sets.some((x) => x.done)
           ? warmupSets(e.sets[0].weight, ex.load.kind === 'dumbbell').map((x) => `${fmtKg(x.weight)} × ${x.reps}`).join(' → ') : null,
         askWeight: !hist.length && ex.load.kind !== 'bodyweight' && !e.sets.some((s) => s.done)
-          ? t('Suggested start: {w}{per}. Change it to what you actually lift — the app saves it and tells you when to go up.', { w: fmtKg(e.target.weight), per: ex.load.perHand ? t(' per dumbbell') : '' }) : null,
+          ? t('Suggested start: {w}{per}. Change it to what you actually lift — the app saves it and tells you when to go up.', { w: fmtKg(e.target.weight), per: ex.load.perHand ? t(' per dumbbell') : '' }) + ' ' + startWhy(ex, st.profile!) : null,
         weightStep: ex.load.kind === 'dumbbell' ? (e.sets[0].weight >= 10 ? 2.5 : 1) : 2.5,
         weightHeader: ex.load.kind === 'bodyweight' ? t('Extra kg') : ex.load.perHand ? t('kg / hand') : 'kg',
         plates: pl ? { label: t('Each side ({b} kg bar)', { b: bar }), text: plateText(pl.side), closest: pl.exact ? null : t('closest: {w} kg', { w: pl.loaded }) } : null,

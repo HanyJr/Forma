@@ -332,12 +332,23 @@ export function nextLoadStep(ex: Exercise, kg: number, dir: 1 | -1 = 1, steps = 
   return roundLoad(ex, kg + dir * inc * steps);
 }
 
-export function estimateStartLoad(ex: Exercise, p: Profile, reps: number, rir: number): number {
-  if (ex.load.kind === 'bodyweight') return 0;
-  const expF = p.experience === 'beginner' ? 1 : p.experience === 'intermediate' ? 1.35 : 1.7;
+/** Why the first weight is what it is (shown on the first session). */
+export function startLoadFactors(ex: Exercise, p: Profile) {
+  // Experience: a beginner's first loads are lighter; years of training move you up smoothly.
+  const yrs = Math.max(0, p.trainingYears || 0);
+  const expF = p.experience === 'beginner' ? 1 + Math.min(yrs, 1) * 0.2 : p.experience === 'intermediate' ? 1.25 + Math.min(Math.max(yrs - 1, 0), 2) * 0.1 : 1.6 + Math.min(Math.max(yrs - 3, 0), 3) * 0.05;
   const sexF = p.sex === 'male' ? 1 : isUpper(ex) ? 0.55 : 0.72;
   const ageF = p.age >= 60 ? 0.75 : p.age >= 50 ? 0.85 : p.age < 18 ? 0.8 : 1;
-  const base = ex.load.bw * p.weightKg * expF * sexF * ageF; // ≈ 10 reps with 3 in reserve
+  const h = p.health;
+  const unclearedF = h && h.flags?.length && !h.cleared ? 0.85 : 1;          // doctor check pending: start lighter
+  const jointF = (ex.avoid ?? []).some((j) => p.limitations.includes(j)) ? 0.85 : 1; // sensitive joint under load
+  return { expF, sexF, ageF, unclearedF, jointF };
+}
+
+export function estimateStartLoad(ex: Exercise, p: Profile, reps: number, rir: number): number {
+  if (ex.load.kind === 'bodyweight') return 0;
+  const f = startLoadFactors(ex, p);
+  const base = ex.load.bw * p.weightKg * f.expF * f.sexF * f.ageF * f.unclearedF * f.jointF; // ≈ 10 reps with 3 in reserve
   const e1rm = base * (1 + 13 / 30);
   return roundLoad(ex, e1rm / (1 + (reps + rir) / 30));
 }

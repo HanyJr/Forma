@@ -1170,5 +1170,13 @@ export const AR: Record<string, string> = {
  "{p} g protein": "{p} جم بروتين",
  "Face the camera, arms relaxed by your sides.": "بص للكاميرا، ودراعاتك مرتاحة جنبك.",
  "Turn right, arms relaxed, stand tall.": "لف يمين، دراعاتك مرتاحة، واقف مفرود.",
- "Back to the camera, arms relaxed.": "ضهرك للكاميرا، ودراعاتك مرتاحة."
+ "Back to the camera, arms relaxed.": "ضهرك للكاميرا، ودراعاتك مرتاحة.",
+ "{kg} kg body weight": "وزنك {kg} كجم",
+ "beginner": "مبتدئ",
+ "intermediate": "متوسط",
+ "advanced": "متقدم",
+ "age {a}": "سنك {a}",
+ "waiting for your doctor’s OK": "مستني موافقة الدكتور",
+ "sensitive joint": "مفصل حساس",
+ "Based on: {x}.": "محسوب على: {x}."
 };
