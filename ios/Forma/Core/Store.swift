@@ -156,6 +156,7 @@ enum Native {
     }
 
     static func notify(id: String, seconds: Double, title: String, body: String) {
+        if Launch.screen != nil { return } // automated screenshots: no permission prompt
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [id])
         center.requestAuthorization(options: [.alert, .sound]) { ok, _ in
