@@ -1,1 +1,7 @@
-Progress photos, rounded-shoulder work, health & posture questions, auto-updates.
+Forma 1.3 — the native app.
+• Rebuilt in SwiftUI: smooth 120 Hz animations, native screens, new look and icon.
+• Lock-screen rest timer (Live Activity) and a home-screen widget.
+• Smart check-ins: readiness before, muscle pump/soreness/workload and joint pain after — the plan adapts.
+• Starting weights worked out from your setup answers, with the reason shown.
+• Real-person photo demos inside the app (offline), plus animated and video.
+• Body map, plate calculator, exercise ratings, optional free AI coach.

@@ -9,18 +9,18 @@ const entry = {
   version, buildVersion: String(build), date: new Date().toISOString(),
   localizedDescription: notes,
   downloadURL: `https://github.com/HanyJr/Forma/releases/download/${tag}/${ipa.split('/').pop()}`,
-  size: statSync(ipa).size, minOSVersion: '16.0',
+  size: statSync(ipa).size, minOSVersion: '17.0',
 };
 const old = prev?.apps?.[0]?.versions?.filter((v) => !(v.version === version && v.buildVersion === String(build))) ?? [];
 const source = {
-  name: 'Forma', identifier: 'io.github.hanyjr.forma', subtitle: 'Free personal trainer', website: 'https://hanyjr.github.io/Forma/',
-  iconURL: 'https://hanyjr.github.io/Forma/media/icon-180.png', tintColor: '#FF6B2C',
+  name: 'Forma', identifier: 'io.github.hanyjr.forma', subtitle: 'The strength coach that learns you', website: 'https://hanyjr.github.io/Forma/',
+  iconURL: 'https://hanyjr.github.io/Forma/media/n/icon-180.png', tintColor: '#C8F135',
   apps: [{
-    name: 'Forma', bundleIdentifier: 'com.hanyjr.forma', developerName: 'HanyJr', subtitle: 'Free personal trainer',
+    name: 'Forma', bundleIdentifier: 'com.hanyjr.forma', developerName: 'HanyJr', subtitle: 'The strength coach that learns you',
     localizedDescription: 'Your free, offline personal trainer: research-based Upper/Lower and Push/Pull/Legs plans, weight progression, nutrition, progress photos and Egyptian Arabic.',
-    iconURL: 'https://hanyjr.github.io/Forma/media/icon-180.png', tintColor: '#FF6B2C', category: 'utilities',
+    iconURL: 'https://hanyjr.github.io/Forma/media/n/icon-180.png', tintColor: '#C8F135', category: 'utilities',
     versions: [entry, ...old].slice(0, 10),
-    appPermissions: { entitlements: [], privacy: {
+    appPermissions: { entitlements: ['com.apple.security.application-groups'], privacy: {
       NSCameraUsageDescription: 'Forma uses the camera for your monthly progress photos. They stay on this iPhone.',
       NSPhotoLibraryUsageDescription: 'Pick progress photos from your library. They stay on this iPhone.',
       NSPhotoLibraryAddUsageDescription: 'Save your before/after comparison to Photos.',

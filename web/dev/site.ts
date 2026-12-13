@@ -33,3 +33,14 @@ writeFileSync('../docs/update/manifest.json', JSON.stringify({
   ipa: 'https://github.com/HanyJr/Forma/releases/latest',
 }, null, 1));
 console.log('docs/ built (update', pkg.version + ')');
+
+// Native app (1.3+): over-the-air engine update. The app downloads core.js when this version is newer than its own.
+if (existsSync('dist/core.js')) {
+  const core = readFileSync('dist/core.js');
+  for (const f of readdirSync('../docs/update')) if (/^core-.*\.js$/.test(f) && f !== `core-${pkg.version}.js`) unlinkSync(`../docs/update/${f}`);
+  writeFileSync(`../docs/update/core-${pkg.version}.js`, core);
+  writeFileSync('../docs/update/native.json', JSON.stringify({
+    version: pkg.version, core: `core-${pkg.version}.js`, sha256: createHash('sha256').update(core).digest('hex'), minApp: '1.3.0', notes,
+  }, null, 1));
+  console.log('native engine update', pkg.version);
+}

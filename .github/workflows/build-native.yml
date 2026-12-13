@@ -1,8 +1,8 @@
-name: Native app
+name: Build Forma
 
 on:
   push:
-    branches: [native]
+    branches: [main, native]
     paths-ignore: ['docs/**', '**.md', 'brand/**']
   workflow_dispatch:
     inputs:
@@ -83,6 +83,7 @@ jobs:
           path: ios/Forma-${{ steps.ver.outputs.version }}.ipa
 
       - name: Build for the simulator
+        if: github.ref == 'refs/heads/native'
         working-directory: ios
         run: |
           set -o pipefail
@@ -92,6 +93,7 @@ jobs:
           grep -q "BUILD SUCCEEDED" simbuild.log
 
       - name: Screenshots
+        if: github.ref == 'refs/heads/native'
         working-directory: ios
         timeout-minutes: 18
         run: |
@@ -158,7 +160,7 @@ jobs:
           ls -la screens
 
       - name: Push screenshots to the "screens" branch (for review)
-        if: ${{ !cancelled() || always() }}
+        if: ${{ always() && github.ref == 'refs/heads/native' }}
         working-directory: ios
         run: |
           [ -d screens ] || exit 0
@@ -170,9 +172,20 @@ jobs:
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens
 
       - name: Publish release
-        if: ${{ inputs.release }}
+        if: ${{ github.ref == 'refs/heads/main' || inputs.release }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.version }}-${{ github.run_number }}
           name: Forma ${{ steps.ver.outputs.version }} (build ${{ github.run_number }})
           files: ios/Forma-${{ steps.ver.outputs.version }}.ipa
+
+      - name: Update the AltStore / SideStore source
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          node .github/altstore.mjs "${{ steps.ver.outputs.version }}" "${{ github.run_number }}" "ios/Forma-${{ steps.ver.outputs.version }}.ipa" "v${{ steps.ver.outputs.version }}-${{ github.run_number }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add docs/altstore.json
+          git commit -m "AltStore source: Forma ${{ steps.ver.outputs.version }} (build ${{ github.run_number }})" || exit 0
+          git pull --rebase --autostash origin main
+          git push origin HEAD:main
