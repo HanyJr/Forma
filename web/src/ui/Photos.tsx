@@ -194,10 +194,10 @@ async function makeComparison(a: PhotoSet, b: PhotoSet, pose: Pose): Promise<Blo
     g.restore();
   };
   cover(ia, 0); cover(ib, pw);
-  g.fillStyle = '#FF6B2C'; g.fillRect(pw - 2, top, 4, ph);
+  g.fillStyle = '#C8F135'; g.fillRect(pw - 2, top, 4, ph);
   const days = dayDiff(a.date, b.date);
   const disp = isAr() ? 'Cairo, sans-serif' : '"Barlow Condensed", sans-serif';
-  g.fillStyle = '#FF6B2C';
+  g.fillStyle = '#C8F135';
   g.font = `800 64px ${disp}`;
   g.textBaseline = 'alphabetic';
   g.fillText(isAr() ? t('{n} days', { n: days }) : t('{n} days', { n: days }).toUpperCase(), 48, 92);
@@ -205,7 +205,7 @@ async function makeComparison(a: PhotoSet, b: PhotoSet, pose: Pose): Promise<Blo
   g.font = `600 32px ${disp}`;
   const wa = a.weight, wb = b.weight;
   g.fillText(wa && wb ? `${wa} kg → ${wb} kg  (${wb - wa >= 0 ? '+' : ''}${(wb - wa).toFixed(1)})` : '', 48, 140);
-  g.textAlign = 'right'; g.fillStyle = '#F5F5F4'; g.font = `800 40px "Barlow Condensed", sans-serif`;
+  g.textAlign = 'right'; g.fillStyle = '#F3F4EF'; g.font = `800 40px "Barlow Condensed", sans-serif`;
   g.fillText('FORMA', W - 48, 92);
   g.textAlign = 'left';
   const tag = (txt: string, x: number) => {
@@ -213,7 +213,7 @@ async function makeComparison(a: PhotoSet, b: PhotoSet, pose: Pose): Promise<Blo
     const w = g.measureText(txt).width + 36;
     g.fillStyle = 'rgba(0,0,0,.62)';
     g.beginPath(); (g as any).roundRect ? (g as any).roundRect(x, top + 20, w, 52, 26) : g.rect(x, top + 20, w, 52); g.fill();
-    g.fillStyle = '#F5F5F4'; g.fillText(txt, x + 18, top + 57);
+    g.fillStyle = '#F3F4EF'; g.fillText(txt, x + 18, top + 57);
   };
   tag(longDate(a.date), 20); tag(longDate(b.date), pw + 20);
   g.fillStyle = '#78716C'; g.font = `600 26px ${disp}`;

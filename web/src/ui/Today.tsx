@@ -85,7 +85,7 @@ export function Today({ openWorkout, openExercise, openSettings, goTab }: { open
             <svg width="76" height="76" viewBox="0 0 76 76" role="img" aria-label={t('{d} of {n} workouts this week', { d: weekDone, n: weekTrain.length })}>
               <circle cx="38" cy="38" r="31" fill="none" stroke="rgba(12,10,9,.18)" stroke-width="10" />
               <circle cx="38" cy="38" r="31" fill="none" stroke="#0C0A09" stroke-width="10" stroke-linecap="round" stroke-dasharray={`${(2 * Math.PI * 31).toFixed(1)}`} stroke-dashoffset={`${(2 * Math.PI * 31 * (1 - ringPct)).toFixed(1)}`} transform="rotate(-90 38 38)" />
-              <text x="38" y="45" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="21" fill="#0C0A09">{weekDone}/{weekTrain.length}</text>
+              <text x="38" y="45" text-anchor="middle" font-family="-apple-system, Inter, system-ui, sans-serif" font-weight="800" font-size="21" fill="#0B0C0A">{weekDone}/{weekTrain.length}</text>
             </svg>
           </div>
           <div class="tiny mt8">{t(session.week.label, { n: session.week.blockWeek, m: session.week.blockLen - 1, rir: session.week.rir })}</div>
