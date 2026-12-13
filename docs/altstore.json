@@ -1,21 +1,30 @@
 {
  "name": "Forma",
  "identifier": "io.github.hanyjr.forma",
- "subtitle": "Free personal trainer",
+ "subtitle": "The strength coach that learns you",
  "website": "https://hanyjr.github.io/Forma/",
- "iconURL": "https://hanyjr.github.io/Forma/media/icon-180.png",
- "tintColor": "#FF6B2C",
+ "iconURL": "https://hanyjr.github.io/Forma/media/n/icon-180.png",
+ "tintColor": "#C8F135",
  "apps": [
   {
    "name": "Forma",
    "bundleIdentifier": "com.hanyjr.forma",
    "developerName": "HanyJr",
-   "subtitle": "Free personal trainer",
+   "subtitle": "The strength coach that learns you",
    "localizedDescription": "Your free, offline personal trainer: research-based Upper/Lower and Push/Pull/Legs plans, weight progression, nutrition, progress photos and Egyptian Arabic.",
-   "iconURL": "https://hanyjr.github.io/Forma/media/icon-180.png",
-   "tintColor": "#FF6B2C",
+   "iconURL": "https://hanyjr.github.io/Forma/media/n/icon-180.png",
+   "tintColor": "#C8F135",
    "category": "utilities",
    "versions": [
+    {
+     "version": "1.3.0",
+     "buildVersion": "13",
+     "date": "2026-12-13T11:01:01.443Z",
+     "localizedDescription": "Forma 1.3 — the native app.\n• Rebuilt in SwiftUI: smooth 120 Hz animations, native screens, new look and icon.\n• Lock-screen rest timer (Live Activity) and a home-screen widget.\n• Smart check-ins: readiness before, muscle pump/soreness/workload and joint pain after — the plan adapts.\n• Starting weights worked out from your setup answers, with the reason shown.\n• Real-person photo demos inside the app (offline), plus animated and video.\n• Body map, plate calculator, exercise ratings, optional free AI coach.",
+     "downloadURL": "https://github.com/HanyJr/Forma/releases/download/v1.3.0-13/Forma-1.3.0.ipa",
+     "size": 7285731,
+     "minOSVersion": "17.0"
+    },
     {
      "version": "1.2.0",
      "buildVersion": "4",
@@ -27,7 +36,9 @@
     }
    ],
    "appPermissions": {
-    "entitlements": [],
+    "entitlements": [
+     "com.apple.security.application-groups"
+    ],
     "privacy": {
      "NSCameraUsageDescription": "Forma uses the camera for your monthly progress photos. They stay on this iPhone.",
      "NSPhotoLibraryUsageDescription": "Pick progress photos from your library. They stay on this iPhone.",
