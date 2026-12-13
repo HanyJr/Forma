@@ -29,7 +29,7 @@ struct ProgressScreen: View {
             .toolbar(.hidden, for: .navigationBar)
         }
         .task(id: store.rev) { vm = await Core.shared.vm("progress") }
-        .onAppear { if Launch.screen == "photos" { tab = "photos" } }
+        .onAppear { if let s = Launch.screen, ["photos", "strength", "history"].contains(s) { tab = s } }
         .sheet(isPresented: $weightSheet) { WeightSheet(initial: vm?.body.current ?? 70).presentationDetents([.height(330)]) }
         .sheet(isPresented: $measure) { MeasureSheet(last: vm?.body.lastMeasure).presentationDetents([.medium]) }
         .sheet(item: $exercise) { ExerciseScreen(route: $0) }

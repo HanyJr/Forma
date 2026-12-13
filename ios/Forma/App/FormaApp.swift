@@ -40,7 +40,7 @@ enum Launch {
     @MainActor static func applyArguments(_ store: AppStore) {
         if let l = value(for: "-FormaLang") { Task { await store.actAwait("setLang", l) } }
         if let th = value(for: "-FormaTheme") { Task { await store.actAwait("setTheme", th) } }
-        if screen == "workout" || screen == "finish" { Task { await store.actAwait("startWorkout", "upperA"); await store.actAwait("updateSet", 0, 0, ["done": true]); await store.actAwait("updateSet", 0, 1, ["done": true]); await store.actAwait("updateSet", 1, 0, ["done": true]); await store.actAwait("updateSet", 1, 1, ["done": true]) } }
+        if screen == "workout" || screen == "finish" || screen == "rest" { Task { await store.actAwait("startWorkout", "upperA"); await store.actAwait("updateSet", 0, 0, ["done": true]); await store.actAwait("updateSet", 0, 1, ["done": true]); await store.actAwait("updateSet", 1, 0, ["done": true]); await store.actAwait("updateSet", 1, 1, ["done": true]) } }
     }
 }
 
@@ -94,10 +94,12 @@ struct RootView: View {
         switch Launch.screen {
         case "plan": tab = .plan
         case "food": tab = .food
-        case "progress", "bodymap", "photos": tab = .progress
+        case "progress", "photos", "strength", "history": tab = .progress
+        case "bodymap": tab = .plan
+        case "targets": tab = .food
         case "coach": tab = .coach
         case "settings": showSettings = true
-        case "workout", "finish": DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { showWorkout = true }
+        case "workout", "finish", "rest": DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { showWorkout = true }
         default: if store.workoutActive && Launch.screen == nil { showWorkout = false }
         }
     }

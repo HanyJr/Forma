@@ -126,6 +126,32 @@ jobs:
           shoot 11-today-light today en light 1
           shoot 12-plan-ar plan ar light 1
           shoot 13-onboarding none en dark 0
+          shoot 14-exercise exercise en dark 1
+          shoot 15-rest rest en dark 1
+          shoot 16-bodymap bodymap en dark 1
+          shoot 17-targets targets en dark 1
+          shoot 18-strength strength en dark 1
+          shoot 19-history history en dark 1
+          shoot 20-workout-light workout en light 1
+          shoot 21-food-light food en light 1
+          shoot 22-progress-light progress en light 1
+          shoot 23-exercise-light exercise en light 1
+          shoot 24-plan-light plan en light 1
+          # short screen recordings (live timers, demos)
+          rec () {  # name, screen, theme, seconds
+            xcrun simctl terminate "$DEV" com.hanyjr.forma 2>/dev/null || true
+            xcrun simctl uninstall "$DEV" com.hanyjr.forma 2>/dev/null || true
+            xcrun simctl install "$DEV" "$APP"
+            D=$(xcrun simctl get_app_container "$DEV" com.hanyjr.forma data); mkdir -p "$D/Library/Application Support"
+            node -e 'const s=require("./ci/sample-state.json");s.lang="en";s.theme=process.argv[1];require("fs").writeFileSync(process.argv[2],JSON.stringify(s))' "$3" "$D/Library/Application Support/forma-state.json"
+            xcrun simctl launch "$DEV" com.hanyjr.forma -FormaScreen "$2" -FormaLang en -FormaTheme "$3"
+            sleep 3
+            xcrun simctl io "$DEV" recordVideo --codec h264 --force "screens/$1.mp4" & P=$!
+            sleep "$4"; kill -INT $P; wait $P || true
+          }
+          rec rec-rest rest dark 7
+          rec rec-exercise exercise dark 8
+          rec rec-today today dark 5
           xcrun simctl spawn "$DEV" log show --last 10m --predicate 'subsystem == "com.hanyjr.forma"' --style compact 2>/dev/null | tail -80 > screens/log.txt || true
           ls -la screens
 
@@ -135,7 +161,8 @@ jobs:
         run: |
           [ -d screens ] || exit 0
           mkdir -p /tmp/out && cp screens/log.txt /tmp/out/ 2>/dev/null || true
-          for f in screens/*.png; do sips -s format jpeg -s formatOptions 80 -Z 1400 "$f" --out "/tmp/out/$(basename "${f%.png}").jpg" >/dev/null; done
+          for f in screens/*.png; do sips -s format jpeg -s formatOptions 88 "$f" --out "/tmp/out/$(basename "${f%.png}").jpg" >/dev/null; done
+          cp screens/*.mp4 /tmp/out/ 2>/dev/null || true
           cd /tmp/out && git init -q && git checkout -q -b screens && git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898699+github-actions[bot]@users.noreply.github.com" commit -qm "Screenshots ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens

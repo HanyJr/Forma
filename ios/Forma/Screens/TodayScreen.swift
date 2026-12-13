@@ -60,6 +60,7 @@ struct TodayScreen: View {
             .presentationDetents([.medium])
         }
         .fullScreenCover(item: $routine) { r in RoutineScreen(route: r, onClose: { routine = nil }, onDone: { routine = nil; if r.kind == "warmup" { readiness = true } }) }
+        .onAppear { if Launch.screen == "exercise" { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { exercise = ExerciseRoute(id: "bench-press") } } }
         .sheet(item: $exercise) { e in ExerciseScreen(route: e) }
         .sheet(isPresented: $photos) { NavigationStack { PhotosScreen() } }
         .confirmationDialog(t("Skip this session? The plan moves to the next one."), isPresented: $confirmSkip, titleVisibility: .visible) {

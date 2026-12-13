@@ -70,6 +70,7 @@ struct WorkoutScreen: View {
             if let r = store.remoteRest, r.end > Date() { rest = Rest(end: r.end, total: r.end.timeIntervalSinceNow, label: r.label) }
             store.remoteRest = nil
             if Launch.screen == "finish" { DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { finish = true } }
+            if Launch.screen == "rest" { DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { startRest(150, t("Next: {x} set {n}", ["x": "Barbell Bench Press", "n": 3])) } }
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .sheet(item: $fail) { f in FailSheet(e: vm?.exercises[f.ei], si: f.si) { reps in failed(f, reps) }.presentationDetents([.medium]) }

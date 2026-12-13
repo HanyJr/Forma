@@ -9,6 +9,7 @@ struct PlanScreen: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             ScrollView {
                 if let vm {
                     LazyVStack(alignment: .leading, spacing: 12) {
@@ -56,7 +57,7 @@ struct PlanScreen: View {
                             Text(t("Order: big multi-joint lifts first while you’re fresh, smaller isolation work last.")).font(.footnote).foregroundStyle(Pulse.dim).padding(8)
                         }
                         SectionTitle(t("This week’s training"))
-                        BodyMapCard()
+                        BodyMapCard().id("bodymap")
                         SectionTitle(t("Weekly sets per muscle"))
                         Card {
                             ForEach(vm.volume) { v in
@@ -74,6 +75,8 @@ struct PlanScreen: View {
             }
             .background(Pulse.bg)
             .toolbar(.hidden, for: .navigationBar)
+            .onAppear { if Launch.screen == "bodymap" { DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { proxy.scrollTo("bodymap", anchor: .top) } } }
+            }
         }
         .task(id: "\(store.rev)-\(sel ?? "")-\(weekOffset)") { vm = await Core.shared.vm("plan", Args.json(sel.orNull, weekOffset)) }
         .sheet(item: $exercise) { ExerciseScreen(route: $0) }

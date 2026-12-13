@@ -31,6 +31,7 @@ struct NutritionScreen: View {
             .toolbar(.hidden, for: .navigationBar)
         }
         .task(id: store.rev) { vm = await Core.shared.vm("nutrition"); if day == nil { day = vm?.todayIndex } }
+        .onAppear { if Launch.screen == "targets" { tab = "targets" } }
         .sheet(item: $food) { f in FoodSheet(foodId: f.foodId, g: f.g).presentationDetents([.medium, .large]) }
         .sheet(isPresented: $shake) { ShakeSheet().presentationDetents([.large]) }
     }
