@@ -14,7 +14,7 @@ import { t, list } from '../i18n';
 import { healthNotes } from './health';
 import { hasPostureWork } from './program';
 
-export interface CoachReply { text: string; proposals: Proposal[] }
+export interface CoachReply { text: string; proposals: Proposal[]; fallback?: boolean }
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const prop = (title: string, why: string, action: Proposal['action']): Proposal => ({ id: uid(), createdAt: isoDate(), title, why, action, status: 'pending', source: 'coach' });
@@ -216,6 +216,7 @@ export function answer(qRaw: string, state: AppState, today = isoDate()): CoachR
   return {
     text: t('I can help with things like:') + '\n' + QUICK_QUESTIONS.map((x) => '• ' + t(x)).join('\n') + '\n• ' + t('“I don’t like tuna”') + '\n• ' + t('“I feel exhausted this week”') + '\n\n' + t('Every answer uses your own logged workouts, weights and check-ins.'),
     proposals: [],
+    fallback: true,
   };
 }
 

@@ -1,3 +1,4 @@
+import { ratingOf, TIER_ORDER } from '../data/ratings';
 import { EX_BY_ID, type Exercise, type Group, type Pattern } from '../data/exercises';
 import type { AppState, Goal, Profile, SessionType, SplitKind } from '../types';
 import { addDays, dayDiff, isoDate, startOfWeek } from './dates';
@@ -246,13 +247,13 @@ export function alternativesFor(exId: string, p: Profile, type?: SessionType, ke
   Object.values(EX_BY_ID).forEach((e) => { if (ex && e.pattern === ex.pattern) ids.add(e.id); });
   ids.delete(exId);
   return [...ids].map((i) => EX_BY_ID[i]).filter((e) => e && exerciseAllowed(e, p, false))
-    .sort((a, b) => Number(exerciseAllowed(b, p)) - Number(exerciseAllowed(a, p)));
+    .sort((a, b) => Number(exerciseAllowed(b, p)) - Number(exerciseAllowed(a, p)) || TIER_ORDER[ratingOf(a.id).tier] - TIER_ORDER[ratingOf(b.id).tier]);
 }
 
 // ---------------------------------------------------------------------------
 // Mesocycle / week
 // ---------------------------------------------------------------------------
-export interface WeekInfo { week: number; blockWeek: number; blockLen: number; isDeload: boolean; rir: number; label: string }
+export interface WeekInfo { block: number; week: number; blockWeek: number; blockLen: number; isDeload: boolean; rir: number; label: string }
 
 export function weekInfo(state: Pick<AppState, 'programStart' | 'forceDeloadWeek'>, p: Profile, date: string): WeekInfo {
   const week = Math.max(1, Math.floor(dayDiff(startOfWeek(state.programStart), startOfWeek(date)) / 7) + 1);
@@ -264,7 +265,7 @@ export function weekInfo(state: Pick<AppState, 'programStart' | 'forceDeloadWeek
   const rirByWeek = p.experience === 'beginner' ? [3, 3, 2, 2, 2] : [3, 2, 2, 1];
   const rir = isDeload ? 4 : learning ? 4 : rirByWeek[Math.min(blockWeek - 1, rirByWeek.length - 1)];
   const label = isDeload ? 'Deload week — lighter on purpose' : learning ? 'Learning week {n} of 2 · smooth reps, stop {rir} short' : 'Week {n} of {m} · stop {rir} reps short of failure';
-  return { week, blockWeek, blockLen, isDeload, rir, label };
+  return { block: Math.floor((week - 1) / blockLen), week, blockWeek, blockLen, isDeload, rir, label };
 }
 
 // ---------------------------------------------------------------------------
@@ -350,6 +351,7 @@ export function e1rm(weight: number, reps: number, rir = 0) {
 // Build a session
 // ---------------------------------------------------------------------------
 export interface PlannedExercise {
+  adj?: number;           // sets added (+) or removed (−) by your muscle check-ins
   slot: string;           // slotKey
   slotLocal: string;
   role: Role;
@@ -367,6 +369,8 @@ export interface PlannedExercise {
 export interface PlannedSession { type: SessionType; title: string; focus: string; exercises: PlannedExercise[]; minutes: number; week: WeekInfo }
 
 import { progressionFor } from './progression';
+export const JOINT_LABEL: Record<string, string> = { shoulder: 'Shoulder', knee: 'Knee', lowerBack: 'Lower back', wrist: 'Wrist', elbow: 'Elbow', hip: 'Hip' };
+import { activeJoints, applyReadiness, applySetAdjust, currentAdj, readinessMode } from './feedback';
 
 export function buildSession(type: SessionType, state: AppState, date: string): PlannedSession {
   const p = state.profile!;
@@ -375,6 +379,7 @@ export function buildSession(type: SessionType, state: AppState, date: string): 
   const used = new Set<string>();
   const out: PlannedExercise[] = [];
   const keep = new Set<string>();
+  const sore = activeJoints(state.joints, date, dayDiff);
   for (const slot of slotsFor(type, p)) {
     const sk = slotKey(type, slot.key);
     let exId = state.swaps[sk];
@@ -395,10 +400,19 @@ export function buildSession(type: SessionType, state: AppState, date: string): 
     // health screening not cleared yet: stay one more rep away from failure
     if ((p.health?.flags.length ?? 0) > 0 && !p.health?.cleared) rir = Math.min(4, rir + 1);
     const prog = progressionFor(ex, state, { sets, repLo: pr.repLo, repHi: pr.repHi, rir }, wk.isDeload);
-    out.push({
+    const pe: PlannedExercise = {
       slot: sk, slotLocal: slot.key, role: slot.role, exercise: ex, sets, repLo: pr.repLo, repHi: pr.repHi, rir, rest: pr.rest,
       weight: prog.weight, repTargets: prog.repTargets, note: prog.note, status: prog.status, last: prog.last,
-    });
+    };
+    // you reported pain in a joint this lift loads: ~10% lighter and further from failure for 10 days
+    const hit = sore.find((j) => ex.avoid.includes(j));
+    if (hit && prog.status !== 'pain') {
+      if (pe.weight > 0) pe.weight = roundLoad(ex, pe.weight * 0.9);
+      pe.rir = Math.min(4, pe.rir + 1);
+      pe.status = 'pain';
+      pe.note = t('You reported {j} pain, so this is about 10% lighter and easier for a few days. Smooth reps only — swap it if it still hurts.', { j: t(JOINT_LABEL[hit]) });
+    }
+    out.push(pe);
   }
   // fit the time budget: trim accessory sets, then drop the last accessories
   const minutes = () => estimateMinutes(out);
@@ -412,6 +426,10 @@ export function buildSession(type: SessionType, state: AppState, date: string): 
     if (sec) { sec.sets--; sec.repTargets = sec.repTargets.slice(0, sec.sets); continue; }
     break;
   }
+  // Muscle check-ins: add or remove sets per muscle (after the time fit — your recovery feedback wins)
+  if (!wk.isDeload) applySetAdjust(out, currentAdj(state, wk));
+  // How you feel today (sleep + energy): an easier day if both are low
+  applyReadiness(out, readinessMode(state.readiness, date));
   return { type, title: SESSION_TITLE[type], focus: SESSION_FOCUS[type], exercises: out, minutes: Math.round(minutes()), week: wk };
 }
 

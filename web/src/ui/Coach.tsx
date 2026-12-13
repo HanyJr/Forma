@@ -18,7 +18,7 @@ export function Coach() {
     setQ('');
   };
   return (
-    <div class="screen" style={{ paddingBottom: '170px' }}>
+    <div class="screen screen-anim" style={{ paddingBottom: '170px' }}>
       <div class="row between">
         <div><div class="h1">{t('Coach')}</div><div class="sub">{t('Answers use your own logged workouts, weights and check-ins.')}</div></div>
         {st.chat.length > 0 && <button class="link" onClick={() => actions.clearChat()}>{t('Clear')}</button>}

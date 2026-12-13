@@ -48,7 +48,7 @@ export function Today({ openWorkout, openExercise, openSettings, goTab }: { open
   const ups = session?.exercises.filter((e) => e.status === 'increase') ?? [];
 
   return (
-    <div class="screen">
+    <div class="screen screen-anim">
       <div class="today-top">
         <div class="grow">
           <div class="h-eyebrow">{t(DOW_LONG[new Date().getDay()])} · {prettyDate(d)}</div>

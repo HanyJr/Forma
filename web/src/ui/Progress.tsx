@@ -29,7 +29,7 @@ export function Progress({ openExercise }: { openExercise: (id: string) => void 
   const uniq = plan.filter((e, i) => plan.findIndex((x) => x.exercise.id === e.exercise.id) === i);
 
   return (
-    <div class="screen">
+    <div class="screen screen-anim">
       <div class="h1">{t('Progress')}</div>
       <Seg value={tab} options={[{ v: 'body', label: t('Body') }, { v: 'photos', label: t('Photos') }, { v: 'strength', label: t('Strength') }, { v: 'history', label: t('History') }]} onChange={setTab} />
 

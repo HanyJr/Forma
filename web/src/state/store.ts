@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
-import { EX_BY_ID } from '../data/exercises';
-import { addDays, isoDate, setWeekStart, startOfWeek } from '../engine/dates';
+import { EX_BY_ID, type Group, type Limitation } from '../data/exercises';
+import { nextAdj } from '../engine/feedback';
+import { addDays, dayDiff, isoDate, setWeekStart, startOfWeek } from '../engine/dates';
 import { buildSession, effectiveSplit, nextSessionType, sequenceFor, weekInfo } from '../engine/program';
 import { needsReview, runWeeklyReview } from '../engine/review';
-import type { AppState, ExerciseLog, PhotoSet, Profile, Proposal, SessionType, WorkoutLog } from '../types';
+import type { AppState, ExerciseLog, MuscleCheck, PhotoSet, Profile, Proposal, SessionType, WorkoutLog } from '../types';
 import { deleteAllPhotos, deletePhoto } from './photos';
 import { defaultHealth, emptyState } from './defaults';
 import { native } from './native';
@@ -163,15 +164,24 @@ export const actions = {
     });
   },
   swapSlot(slot: string, newId: string) { setState((s) => ({ ...s, swaps: { ...s.swaps, [slot]: newId } })); },
-  finishWorkout(rating?: number) {
+  finishWorkout(rating?: number, checks: MuscleCheck[] = [], joints: Limitation[] = []) {
+    let changes: { group: Group; delta: number }[] = [];
     setState((s) => {
       if (!s.active) return s;
-      const done: WorkoutLog = { ...s.active, finishedAt: Date.now(), rating };
+      const done: WorkoutLog = { ...s.active, finishedAt: Date.now(), rating, checks: checks.length ? checks : undefined };
       const seqType = nextSessionType(s);
-      return { ...s, active: null, workouts: [...s.workouts, done], seq: seqType === done.sessionType ? s.seq + 1 : s.seq };
+      const wk = weekInfo(s, s.profile!, done.date);
+      const learning = s.profile!.experience === 'beginner' && wk.week <= 2;
+      const r = nextAdj(s, checks, wk, learning);
+      changes = r.changes;
+      const jr = joints.map((joint) => ({ date: done.date, joint }));
+      return { ...s, active: null, workouts: [...s.workouts, done], seq: seqType === done.sessionType ? s.seq + 1 : s.seq, setAdj: r.setAdj, joints: [...(s.joints ?? []).filter((x) => dayDiff(x.date, done.date) < 60), ...jr] };
     });
     native.keepAwake(false);
+    return changes;
   },
+  setReadiness(sleep: 1 | 2 | 3, energy: 1 | 2 | 3) { setState((s) => ({ ...s, readiness: { date: today(), sleep, energy } })); },
+  addLimitation(l: Limitation) { setState((s) => (s.profile && !s.profile.limitations.includes(l) ? { ...s, profile: { ...s.profile, limitations: [...s.profile.limitations, l] } } : s)); },
   discardWorkout() { setState((s) => ({ ...s, active: null })); native.keepAwake(false); },
   skipNext() {
     setState((s) => {

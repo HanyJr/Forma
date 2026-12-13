@@ -26,7 +26,7 @@ export function Nutrition() {
   void getWeekStart;
 
   return (
-    <div class="screen">
+    <div class="screen screen-anim">
       <div class="h-eyebrow">{t(GOAL_INFO[p.goal].label)}</div>
       <div class="h1">{t('Nutrition')}</div>
       <Seg value={tab} options={[{ v: 'plan', label: t('Meal plan') }, { v: 'targets', label: t('Targets') }, { v: 'grocery', label: t('Grocery') }]} onChange={setTab} />
@@ -124,7 +124,7 @@ function MacroBars({ totals, tg }: { totals: { kcal: number; p: number; c: numbe
   return (
     <div class="col mt12" style={{ gap: '8px' }}>
       {rows.map(([n, v, m, c], i) => (
-        <div key={n}><div class="row between"><span class="tiny">{n}</span><span class="tiny">{i === 0 ? <>{v >= m ? '✓ ' : ''}<span class="num">{v} g</span> · {t('at least {m} g', { m })}</> : <span class="num">{v} / {m} g</span>}</span></div><div class={`bar mt8 ${c}`}><i style={{ width: `${Math.min(100, (v / m) * 100)}%` }} /></div></div>
+        <div key={n}><div class="row between"><span class="tiny">{n}</span><span class="tiny">{i === 0 ? <>{v >= m ? '✓ ' : ''}<span class="num">{v} g</span> · {t('at least {m} g', { m })}</> : <span class="num">{v} / {m} g</span>}</span></div><div class={`bar mt8 ${c}`}><i style={{ transform: `scaleX(${Math.min(1, v / m)})` }} /></div></div>
       ))}
     </div>
   );

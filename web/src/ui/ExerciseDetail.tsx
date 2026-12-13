@@ -5,7 +5,7 @@ import { historyFor } from '../engine/progression';
 import { strengthTrend } from '../engine/review';
 import { prettyDate } from '../engine/dates';
 import { useStore } from '../state/store';
-import { AnimThumb, fmtKg, Icon, LineChart } from './common';
+import { AnimThumb, fmtKg, Icon, LineChart, TierBadge } from './common';
 import { exText } from '../data/exText';
 import { t } from '../i18n';
 import { Demo } from './Demo';
@@ -37,6 +37,8 @@ export function ExerciseDetail({ exId, onClose, onSwap, slotType, slotKey }: { e
           </div>
         </div>
 
+        <div class="card mt12"><div class="tiny">{t('MUSCLE-BUILDING RATING')}</div><div class="mt8"><TierBadge id={ex.id} withWhy /></div></div>
+
         <Section title={t('Starting position')}><p class="sub" style={{ margin: 0, color: 'var(--text)' }}>{tx.setup}</p></Section>
         <Section title={t('How to do it')}>
           <ol class="steps">{tx.steps.map((s) => <li>{s}</li>)}</ol>
@@ -53,7 +55,7 @@ export function ExerciseDetail({ exId, onClose, onSwap, slotType, slotKey }: { e
           {alts.map((a) => (
             <div class="ex-row" key={a.id}>
               <div class="ex-thumb"><AnimThumb ex={a} /></div>
-              <div class="grow"><div class="en" style={{ fontWeight: 600 }}>{a.name}</div><div class="tiny">{exText(a).primary}{a.avoid.some((l) => p.limitations.includes(l)) ? ' · ' + t('may bother a sensitive area') : ''}</div></div>
+              <div class="grow"><div class="row" style={{ gap: '6px' }}><TierBadge id={a.id} /><span class="en" style={{ fontWeight: 600 }}>{a.name}</span></div><div class="tiny">{exText(a).primary}{a.avoid.some((l) => p.limitations.includes(l)) ? ' · ' + t('may bother a sensitive area') : ''}</div></div>
               {onSwap && <button class="btn small" onClick={() => onSwap(a.id)}><Icon.swap /> {t('Use')}</button>}
             </div>
           ))}

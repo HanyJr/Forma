@@ -1,0 +1,194 @@
+import SwiftUI
+
+struct PlanScreen: View {
+    @Environment(AppStore.self) private var store
+    @State private var vm: PlanVM?
+    @State private var sel: String?
+    @State private var weekOffset = 0
+    @State private var exercise: ExerciseRoute?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                if let vm {
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        Eyebrow(t("Your program")).padding(.top, 8)
+                        Text(vm.split).font(Typo.display(38)).displayCase()
+                        Text(vm.sub).font(.subheadline).foregroundStyle(Pulse.dim)
+                        Text(vm.weekLabel).font(.footnote).foregroundStyle(Pulse.dim)
+                        Card(style: .outlined) {
+                            Text(t("MY RECOMMENDATION")).font(.caption.weight(.heavy)).foregroundStyle(Pulse.accentText)
+                            Text(vm.rec.title + (vm.rec.isCurrent ? " ✓" : "")).font(.headline).padding(.top, 6)
+                            Bullets(items: vm.rec.reasons).padding(.top, 8)
+                            Text(t("Choose your split")).font(.subheadline.weight(.semibold)).padding(.top, 14)
+                            FlowRow(spacing: 8) {
+                                ForEach(vm.splits) { sp in Chip(label: sp.label, on: vm.splitPref == sp.id) { store.act("updateProfile", ["splitPref": sp.id]) } }
+                            }.padding(.top, 8)
+                            if let n = vm.pplNote { Text(n).font(.footnote).foregroundStyle(Pulse.dim).padding(.top, 8) }
+                        }
+                        HStack {
+                            Text(t("Schedule")).font(Typo.title(24)).displayCase()
+                            Spacer()
+                            HStack(spacing: 6) {
+                                Button { weekOffset -= 1 } label: { Image(systemName: "chevron.backward") }.buttonStyle(.smallSecondary).accessibilityLabel(t("Previous week"))
+                                Button(t("This week")) { weekOffset = 0 }.buttonStyle(.smallSecondary)
+                                Button { weekOffset += 1 } label: { Image(systemName: "chevron.forward") }.buttonStyle(.smallSecondary).accessibilityLabel(t("Next week"))
+                            }
+                        }.padding(.top, 14)
+                        WeekStrip(days: vm.days) { d in if let ty = d.type { withAnimation(Pulse.spring) { sel = ty } } }
+                        Text(t("The plan moves session by session: if you miss a day, the next training day picks up where you left off.")).font(.footnote).foregroundStyle(Pulse.dim)
+                        SectionTitle(t("Sessions"))
+                        FlowRow(spacing: 8) { ForEach(vm.sessions) { s in Chip(label: s.label, on: vm.selected == s.id) { withAnimation(Pulse.spring) { sel = s.id } } } }
+                        Card(padding: 8) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) { Text(vm.session.title).font(.headline); Text(vm.session.focus).font(.footnote).foregroundStyle(Pulse.dim) }
+                                Spacer()
+                                Badge(text: "~\(vm.session.minutes) \(t("min"))")
+                            }.padding(8)
+                            ForEach(vm.session.exercises) { e in
+                                Button { exercise = ExerciseRoute(id: e.ex.id, type: vm.selected, slot: String(e.slot.split(separator: ".").last ?? "")) } label: {
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        PlannedRow(e: e)
+                                        Text("\(e.roleLabel) · \(t("rest")) \(e.restText)" + (e.lastText.map { " · " + $0 } ?? "")).font(.caption).foregroundStyle(Pulse.dim).padding(.leading, 76).padding(.bottom, 6)
+                                    }
+                                }.buttonStyle(PressStyle())
+                            }
+                            Text(t("Order: big multi-joint lifts first while you’re fresh, smaller isolation work last.")).font(.footnote).foregroundStyle(Pulse.dim).padding(8)
+                        }
+                        SectionTitle(t("This week’s training"))
+                        BodyMapCard()
+                        SectionTitle(t("Weekly sets per muscle"))
+                        Card {
+                            ForEach(vm.volume) { v in
+                                VStack(alignment: .leading, spacing: 6) {
+                                    HStack { Text(v.label).font(.subheadline); Spacer(); Text("\(v.sets.clean) \(t("sets"))").font(.footnote).foregroundStyle(Pulse.dim) }
+                                    Bar(value: v.sets / 20, color: v.sets < 6 ? Pulse.warn : Pulse.accent)
+                                }.padding(.vertical, 5)
+                            }
+                            Text(vm.volumeNote).font(.footnote).foregroundStyle(Pulse.dim).padding(.top, 8)
+                        }
+                        Text(vm.started).font(.footnote).foregroundStyle(Pulse.dim).padding(.top, 8)
+                    }
+                    .padding(.horizontal, 16).padding(.bottom, 24)
+                } else { ProgressView().frame(maxWidth: .infinity, minHeight: 300) }
+            }
+            .background(Pulse.bg)
+            .toolbar(.hidden, for: .navigationBar)
+        }
+        .task(id: "\(store.rev)-\(sel ?? "")-\(weekOffset)") { vm = await Core.shared.vm("plan", Args.json(sel.orNull, weekOffset)) }
+        .sheet(item: $exercise) { ExerciseScreen(route: $0) }
+    }
+}
+
+// MARK: - Body map
+
+struct BodyMapCard: View {
+    @Environment(AppStore.self) private var store
+    @State private var vm: BodyMapVM?
+    @State private var selected: String?
+
+    var body: some View {
+        Card {
+            if let vm {
+                let by = Dictionary(uniqueKeysWithValues: vm.muscles.map { ($0.group, $0) })
+                HStack(alignment: .top, spacing: 18) {
+                    BodyFigure(side: .front, levels: by.mapValues(\.level), selected: $selected)
+                    BodyFigure(side: .back, levels: by.mapValues(\.level), selected: $selected)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 250)
+                .environment(\.layoutDirection, .leftToRight)
+                HStack(spacing: 14) {
+                    legend(Pulse.fill, vm.legend[safe: 0] ?? "")
+                    legend(Pulse.accent.opacity(0.45), vm.legend[safe: 1] ?? "")
+                    legend(Pulse.accent, vm.legend[safe: 2] ?? "")
+                }
+                .font(.caption).foregroundStyle(Pulse.dim).padding(.top, 10)
+                if let s = selected, let m = by[s] {
+                    HStack {
+                        Text(m.label).font(.headline)
+                        Spacer()
+                        if m.adj != 0 { Badge(text: (m.adj > 0 ? "+" : "") + "\(m.adj) " + t("sets (check-ins)"), kind: m.adj > 0 ? "accent" : "warn") }
+                    }.padding(.top, 10)
+                    Text(m.text).font(.footnote).foregroundStyle(Pulse.dim)
+                    Bar(value: m.level).padding(.top, 4)
+                } else {
+                    Text(t("Tap a muscle to see this week’s sets.")).font(.footnote).foregroundStyle(Pulse.dim).padding(.top, 10)
+                }
+            } else { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
+        }
+        .task(id: store.rev) { vm = await Core.shared.vm("bodyMap") }
+    }
+
+    private func legend(_ c: Color, _ s: String) -> some View {
+        HStack(spacing: 5) { RoundedRectangle(cornerRadius: 3).fill(c).frame(width: 12, height: 12); Text(s) }
+    }
+}
+
+/// Schematic front / back body. Each muscle region is coloured by how much of this week's target is done.
+struct BodyFigure: View {
+    enum Side { case front, back }
+    let side: Side
+    let levels: [String: Double]
+    @Binding var selected: String?
+
+    private struct Region { let group: String; let rects: [CGRect]; let corner: CGFloat }
+    // Units: a 100 × 220 canvas.
+    private var regions: [Region] {
+        side == .front ? [
+            Region(group: "sideDelts", rects: [CGRect(x: 18, y: 42, width: 13, height: 18), CGRect(x: 69, y: 42, width: 13, height: 18)], corner: 7),
+            Region(group: "frontDelts", rects: [CGRect(x: 28, y: 44, width: 8, height: 14), CGRect(x: 64, y: 44, width: 8, height: 14)], corner: 4),
+            Region(group: "chest", rects: [CGRect(x: 36, y: 46, width: 13.5, height: 22), CGRect(x: 50.5, y: 46, width: 13.5, height: 22)], corner: 6),
+            Region(group: "biceps", rects: [CGRect(x: 16, y: 62, width: 11, height: 26), CGRect(x: 73, y: 62, width: 11, height: 26)], corner: 6),
+            Region(group: "abs", rects: [CGRect(x: 40, y: 71, width: 20, height: 36)], corner: 6),
+            Region(group: "quads", rects: [CGRect(x: 33, y: 116, width: 15, height: 46), CGRect(x: 52, y: 116, width: 15, height: 46)], corner: 7),
+            Region(group: "calves", rects: [CGRect(x: 34, y: 170, width: 12, height: 34), CGRect(x: 54, y: 170, width: 12, height: 34)], corner: 6),
+        ] : [
+            Region(group: "rearDelts", rects: [CGRect(x: 18, y: 42, width: 13, height: 18), CGRect(x: 69, y: 42, width: 13, height: 18)], corner: 7),
+            Region(group: "back", rects: [CGRect(x: 32, y: 44, width: 36, height: 50)], corner: 10),
+            Region(group: "triceps", rects: [CGRect(x: 16, y: 62, width: 11, height: 26), CGRect(x: 73, y: 62, width: 11, height: 26)], corner: 6),
+            Region(group: "glutes", rects: [CGRect(x: 33, y: 98, width: 16, height: 20), CGRect(x: 51, y: 98, width: 16, height: 20)], corner: 8),
+            Region(group: "hamstrings", rects: [CGRect(x: 33, y: 120, width: 15, height: 42), CGRect(x: 52, y: 120, width: 15, height: 42)], corner: 7),
+            Region(group: "calves", rects: [CGRect(x: 34, y: 170, width: 12, height: 34), CGRect(x: 54, y: 170, width: 12, height: 34)], corner: 6),
+        ]
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let s = min(geo.size.width / 100, geo.size.height / 220)
+            let ox = (geo.size.width - 100 * s) / 2
+            ZStack(alignment: .topLeading) {
+                silhouette(s).offset(x: ox)
+                ForEach(regions, id: \.group) { r in
+                    ForEach(Array(r.rects.enumerated()), id: \.offset) { _, rect in
+                        RoundedRectangle(cornerRadius: r.corner * s, style: .continuous)
+                            .fill(color(levels[r.group] ?? 0))
+                            .overlay { if selected == r.group { RoundedRectangle(cornerRadius: r.corner * s, style: .continuous).strokeBorder(Pulse.text, lineWidth: 2) } }
+                            .frame(width: rect.width * s, height: rect.height * s)
+                            .offset(x: ox + rect.minX * s, y: rect.minY * s)
+                            .onTapGesture { Native.haptic("light"); withAnimation(Pulse.snappy) { selected = selected == r.group ? nil : r.group } }
+                    }
+                }
+            }
+            .animation(Pulse.spring, value: levels)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(side == .front ? t("Front muscles") : t("Back muscles"))
+    }
+
+    private func color(_ v: Double) -> Color {
+        v <= 0.001 ? Pulse.card2 : v >= 1 ? Pulse.accent : Pulse.accent.opacity(0.25 + 0.5 * v)
+    }
+
+    private func silhouette(_ s: CGFloat) -> some View {
+        let fill = Pulse.fill
+        return ZStack(alignment: .topLeading) {
+            Circle().fill(fill).frame(width: 22 * s, height: 22 * s).offset(x: 39 * s, y: 8 * s)
+            RoundedRectangle(cornerRadius: 14 * s).fill(fill).frame(width: 50 * s, height: 72 * s).offset(x: 25 * s, y: 40 * s)
+            RoundedRectangle(cornerRadius: 8 * s).fill(fill).frame(width: 13 * s, height: 64 * s).offset(x: 14 * s, y: 44 * s)
+            RoundedRectangle(cornerRadius: 8 * s).fill(fill).frame(width: 13 * s, height: 64 * s).offset(x: 73 * s, y: 44 * s)
+            RoundedRectangle(cornerRadius: 9 * s).fill(fill).frame(width: 17 * s, height: 100 * s).offset(x: 32 * s, y: 108 * s)
+            RoundedRectangle(cornerRadius: 9 * s).fill(fill).frame(width: 17 * s, height: 100 * s).offset(x: 51 * s, y: 108 * s)
+        }
+    }
+}

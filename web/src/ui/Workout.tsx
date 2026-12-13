@@ -1,3 +1,4 @@
+import { platesPerSide, plateText } from '../engine/plates';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { EX_BY_ID } from '../data/exercises';
 import { alternativesFor, buildSession, e1rm, nextLoadStep, SESSION_TITLE } from '../engine/program';
@@ -8,7 +9,7 @@ import { native } from '../state/native';
 import { actions, getState, useStore } from '../state/store';
 import { routineOpts } from '../engine/health';
 import type { WorkoutLog } from '../types';
-import { AnimThumb, fmtKg, fmtRest, Icon, Sheet, Stepper, toast } from './common';
+import { AnimThumb, fmtKg, fmtRest, Icon, Sheet, Stepper, TierBadge, toast } from './common';
 import { Demo } from './Demo';
 import { ExerciseDetail } from './ExerciseDetail';
 import { cooldown, warmup, warmupSets } from '../data/warmup';
@@ -39,16 +40,11 @@ export function WorkoutPlayer({ onClose, onSaved }: { onClose: () => void; onSav
   const [swap, setSwap] = useState<{ ei: number; to: string } | null>(null);
   const [pick, setPick] = useState<number | null>(null);
   const [rest, setRest] = useState<{ end: number; total: number; label: string } | null>(null);
-  const [now, setNow] = useState(Date.now());
   const [finish, setFinish] = useState(false);
   const [routine, setRoutine] = useState<'warmup' | 'cooldown' | null>(null);
   const fired = useRef(false);
-
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, []);
-  useEffect(() => {
-    if (!rest) return;
-    if (now >= rest.end && !fired.current) { fired.current = true; native.haptic('success'); beep(); toast(t('Rest over — next set!')); setRest(null); }
-  }, [now, rest]);
+  // The countdown lives in <RestBar>, so the long exercise list doesn't re-render every tick.
+  const restOver = () => { if (fired.current) return; fired.current = true; native.haptic('success'); beep(); toast(t('Rest over — next set!')); setRest(null); };
 
   const startRest = (sec: number, label: string) => {
     fired.current = false;
@@ -71,7 +67,6 @@ export function WorkoutPlayer({ onClose, onSaved }: { onClose: () => void; onSav
     } else { setRest(null); native.cancelRestEnd(); }
   };
 
-  const elapsed = Math.floor((now - w.startedAt) / 1000);
   const doneSets = w.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done).length, 0);
   const totalSets = w.exercises.reduce((a, e) => a + e.sets.length, 0);
 
@@ -83,11 +78,11 @@ export function WorkoutPlayer({ onClose, onSaved }: { onClose: () => void; onSav
           <button class="icon-btn" aria-label={t('Close workout')} onClick={onClose}><Icon.close /></button>
           <div class="grow">
             <div class="wo-title">{t(SESSION_TITLE[w.sessionType])}</div>
-            <div class="tiny"><span class="num">{Math.min(w.exercises.length, Math.max(1, open + 1))}/{w.exercises.length}</span> · <span class="num">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</span></div>
+            <div class="tiny"><span class="num">{Math.min(w.exercises.length, Math.max(1, open + 1))}/{w.exercises.length}</span> · <Elapsed since={w.startedAt} /></div>
           </div>
           <button class="btn small" style={{ background: 'var(--text)', color: 'var(--bg)' }} onClick={() => setFinish(true)}>{t('Finish')}</button>
         </div>
-        <div class="wo-progress"><i style={{ width: `${(doneSets / Math.max(1, totalSets)) * 100}%` }} /></div>
+        <div class="wo-progress"><i style={{ transform: `scaleX(${doneSets / Math.max(1, totalSets)})` }} /></div>
         <div class="tiny">{t(plan.week.label, { n: plan.week.blockWeek, m: plan.week.blockLen - 1, rir: plan.week.rir })}</div>
         <div class="tiny">{t('{d}/{n} sets · tap ✓ after each set — the rest timer starts automatically.', { d: doneSets, n: totalSets })}</div>
         <button class="ex-card mt12 row between" style={{ width: '100%', textAlign: 'start', ...(w.warmupDone ? { opacity: 0.6 } : {}) }} onClick={() => setRoutine('warmup')}>
@@ -164,6 +159,13 @@ export function WorkoutPlayer({ onClose, onSaved }: { onClose: () => void; onSav
                       {s.failed && <div class="tiny warn" style={{ marginInlineStart: '36px', marginTop: '4px' }}>{t('Stopped at rep {r}', { r: s.reps })}</div>}
                     </div>
                   ))}
+                  {ex.load.kind === 'barbell' && (() => {
+                    const cur = e.sets.find((x) => !x.done) ?? e.sets[e.sets.length - 1];
+                    const bar = ex.equipment.includes('ezbar') ? 10 : 20;
+                    if (!cur || cur.weight <= bar) return null;
+                    const pl = platesPerSide(cur.weight, bar);
+                    return <div class="plates mt12"><span class="tiny">{t('Each side ({b} kg bar)', { b: bar })}</span><span class="num" dir="ltr">{plateText(pl.side)}</span>{!pl.exact && <span class="tiny warn">{t('closest: {w} kg', { w: pl.loaded })}</span>}</div>;
+                  })()}
                   <div class="row mt12" style={{ gap: '8px' }}>
                     <button class="btn small" aria-label={t('Add set')} onClick={() => actions.addSet(ei)}><Icon.plus /> {t('Set')}</button>
                     <button class="btn small" aria-label={t('Remove set')} onClick={() => actions.removeSet(ei)}><Icon.minus /> {t('Set')}</button>
@@ -182,17 +184,9 @@ export function WorkoutPlayer({ onClose, onSaved }: { onClose: () => void; onSav
         <button class="btn block ghost mt8 danger" onClick={() => { if (confirm(t('Discard this workout? Nothing will be saved.'))) { actions.discardWorkout(); onClose(); } }}>{t('Discard workout')}</button>
       </div>
 
-      {rest && (
-        <div class="rest-bar" role="timer" aria-live="off">
-          <div class="grow">
-            <div class="lbl">{t('Rest')}</div>
-            <div class="t">{(() => { const sec = Math.max(0, Math.ceil((rest.end - now) / 1000)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; })()}</div>
-            <div class="tiny" style={{ fontWeight: 600, marginTop: '2px' }}>{rest.label}</div>
-          </div>
-          <button class="btn small" onClick={() => { setRest({ ...rest, end: rest.end + 30000, total: rest.total + 30 }); native.scheduleRestEnd(Math.ceil((rest.end + 30000 - Date.now()) / 1000), rest.label); }}>+30s</button>
-          <button class="btn small dark" onClick={() => { setRest(null); native.cancelRestEnd(); }}>{t('Skip')}</button>
-        </div>
-      )}
+      {rest && <RestBar rest={rest} onDone={restOver}
+        onAdd={() => { const end = rest.end + 30000; setRest({ ...rest, end, total: rest.total + 30 }); native.scheduleRestEnd(Math.ceil((end - Date.now()) / 1000), rest.label); }}
+        onSkip={() => { setRest(null); native.cancelRestEnd(); }} />}
 
       {fail && (() => {
         const e = w.exercises[fail.ei]; const ex = EX_BY_ID[e.exerciseId];
@@ -239,7 +233,7 @@ export function WorkoutPlayer({ onClose, onSaved }: { onClose: () => void; onSav
             {alternativesFor(w.exercises[pick].exerciseId, st.profile!, w.sessionType, w.exercises[pick].slot.split('.')[1]).slice(0, 6).map((a) => (
               <div class="ex-row" key={a.id}>
                 <div class="ex-thumb"><AnimThumb ex={a} /></div>
-                <div class="grow"><div class="en" style={{ fontWeight: 600 }}>{a.name}</div><div class="tiny">{exText(a).primary}{a.avoid.some((l) => st.profile!.limitations.includes(l)) ? ' · ' + t('may bother a sensitive area') : ''}</div></div>
+                <div class="grow"><div class="row" style={{ gap: '6px' }}><TierBadge id={a.id} /><span class="en" style={{ fontWeight: 600 }}>{a.name}</span></div><div class="tiny">{exText(a).primary}{a.avoid.some((l) => st.profile!.limitations.includes(l)) ? ' · ' + t('may bother a sensitive area') : ''}</div></div>
                 <button class="btn small" onClick={() => { const ei = pick; setPick(null); setSwap({ ei, to: a.id }); }}>{t('Use')}</button>
               </div>
             ))}
@@ -259,6 +253,35 @@ export function WorkoutPlayer({ onClose, onSaved }: { onClose: () => void; onSav
       )}
       {finish && <FinishSheet w={w} onCancel={() => setFinish(false)} onSaved={onSaved} />}
       {routine && <RoutinePlayer routine={routine === 'warmup' ? warmup(w.sessionType, routineOpts(getState().profile!)) : cooldown(w.sessionType, routineOpts(getState().profile!))} onClose={() => setRoutine(null)} onDone={() => { actions.markRoutine(routine); setRoutine(null); }} />}
+    </div>
+  );
+}
+
+/** Workout clock: re-renders only itself, once a second. */
+function Elapsed({ since }: { since: number }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const sec = Math.max(0, Math.floor((now - since) / 1000));
+  return <span class="num">{Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}</span>;
+}
+
+/** Rest countdown. The progress bar is a pure CSS (GPU) animation, so it stays smooth even while JavaScript is busy. */
+function RestBar({ rest, onDone, onAdd, onSkip }: { rest: { end: number; total: number; label: string }; onDone: () => void; onAdd: () => void; onSkip: () => void }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(id); }, []);
+  useEffect(() => { if (now >= rest.end) onDone(); }, [now, rest.end]);
+  const sec = Math.max(0, Math.ceil((rest.end - now) / 1000));
+  const left = Math.max(0, rest.end - Date.now());
+  return (
+    <div class="rest-bar" role="timer" aria-live="off">
+      <i class="rest-fill" key={rest.end} style={{ animationDuration: `${left}ms`, transform: `scaleX(${left / (rest.total * 1000)})` }} />
+      <div class="grow">
+        <div class="lbl">{t('Rest')}</div>
+        <div class="t">{`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`}</div>
+        <div class="tiny" style={{ fontWeight: 600, marginTop: '2px' }}>{rest.label}</div>
+      </div>
+      <button class="btn small" onClick={onAdd}>+30s</button>
+      <button class="btn small dark" onClick={onSkip}>{t('Skip')}</button>
     </div>
   );
 }

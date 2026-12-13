@@ -1,3 +1,4 @@
+import { ratingOf, WHY_TEXT } from '../data/ratings';
 import { t } from '../i18n';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -129,3 +130,13 @@ export function Stepper({ value, step, min = 0, onChange, fmt }: { value: number
 
 export const fmtKg = (w: number) => (w === 0 ? t('Bodyweight') : `${w % 1 ? w.toFixed(1) : w} kg`);
 export const fmtRest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min` : `${s}s`);
+
+/** S/A/B/C muscle-building rating badge. */
+export function TierBadge({ id, withWhy }: { id: string; withWhy?: boolean }) {
+  const r = ratingOf(id);
+  return (
+    <span class={`tier tier-${r.tier}`} title={t(WHY_TEXT[r.why])} aria-label={t('Muscle-building rating {r}', { r: r.tier })}>
+      <b>{r.tier}</b>{withWhy && <span>{t(WHY_TEXT[r.why])}</span>}
+    </span>
+  );
+}

@@ -1,0 +1,144 @@
+name: Native app
+
+on:
+  push:
+    branches: [native]
+    paths-ignore: ['docs/**', '**.md', 'brand/**']
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Publish a release + update the AltStore source
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Engine (training logic) — test and build
+        working-directory: web
+        run: |
+          npm ci
+          npx tsc -p . --noEmit
+          npx vitest run
+          node build-core.mjs --prod
+          mkdir -p ../ios/Forma/Resources/Engine
+          cp dist/core.js dist/anims.json ../ios/Forma/Resources/Engine/
+
+      - name: Pick the newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+
+      - name: Version
+        id: ver
+        run: echo "version=$(node -p "require('./web/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: |
+          brew install xcodegen ldid
+          sed -i '' "s/MARKETING_VERSION: \".*\"/MARKETING_VERSION: \"${{ steps.ver.outputs.version }}\"/" project.yml
+          sed -i '' "s/CURRENT_PROJECT_VERSION: \".*\"/CURRENT_PROJECT_VERSION: \"${{ github.run_number }}\"/" project.yml
+          xcodegen generate
+
+      - name: Build for iPhone (unsigned)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Forma.xcodeproj -scheme Forma -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee xcodebuild.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
+          test -d build/Build/Products/Release-iphoneos/Forma.app
+
+      - name: Errors (if the build failed)
+        if: failure()
+        working-directory: ios
+        run: grep -E "error:" -A3 xcodebuild.log | head -200 || true
+
+      - name: Package IPA (entitlements kept for AltStore / SideStore / Sideloadly)
+        working-directory: ios
+        run: |
+          APP=build/Build/Products/Release-iphoneos/Forma.app
+          ldid -SWidgets/FormaWidgets.entitlements "$APP/PlugIns/FormaWidgets.appex"
+          ldid -SForma/Forma.entitlements "$APP"
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry "Forma-${{ steps.ver.outputs.version }}.ipa" Payload
+          ls -la *.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Forma-ipa
+          path: ios/Forma-${{ steps.ver.outputs.version }}.ipa
+
+      - name: Build for the simulator
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Forma.xcodeproj -scheme Forma -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath simbuild \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          test -d simbuild/Build/Products/Debug-iphonesimulator/Forma.app
+
+      - name: Screenshots
+        working-directory: ios
+        run: |
+          DEV=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0));const all=Object.entries(d.devices).filter(([k])=>k.includes("iOS")).sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true})).pop()[1];const p=all.find(x=>/iPhone 1\d Pro$/.test(x.name))||all.find(x=>x.name.startsWith("iPhone"));console.log(p.udid)')
+          xcrun simctl boot "$DEV" || true
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
+          APP=simbuild/Build/Products/Debug-iphonesimulator/Forma.app
+          mkdir -p screens
+          shoot () {  # name, screen, lang, theme, seed(1/0)
+            xcrun simctl terminate "$DEV" com.hanyjr.forma 2>/dev/null || true
+            xcrun simctl uninstall "$DEV" com.hanyjr.forma 2>/dev/null || true
+            xcrun simctl install "$DEV" "$APP"
+            if [ "$5" = "1" ]; then
+              D=$(xcrun simctl get_app_container "$DEV" com.hanyjr.forma data)
+              mkdir -p "$D/Library/Application Support"
+              node -e 'const s=require("./ci/sample-state.json");s.lang=process.argv[1];s.theme=process.argv[2];require("fs").writeFileSync(process.argv[3],JSON.stringify(s))' "$3" "$4" "$D/Library/Application Support/forma-state.json"
+            fi
+            xcrun simctl launch "$DEV" com.hanyjr.forma -FormaScreen "$2" -FormaLang "$3" -FormaTheme "$4"
+            sleep 6
+            xcrun simctl io "$DEV" screenshot "screens/$1.png"
+          }
+          shoot 01-today today en dark 1
+          shoot 02-workout workout en dark 1
+          shoot 03-finish finish en dark 1
+          shoot 04-plan plan en dark 1
+          shoot 05-food food en dark 1
+          shoot 06-progress progress en dark 1
+          shoot 07-photos photos en dark 1
+          shoot 08-coach coach en dark 1
+          shoot 09-settings settings en dark 1
+          shoot 10-today-ar today ar dark 1
+          shoot 11-today-light today en light 1
+          shoot 12-plan-ar plan ar light 1
+          shoot 13-onboarding none en dark 0
+          xcrun simctl spawn "$DEV" log show --last 5m --predicate 'process == "Forma"' --style compact 2>/dev/null | grep -iE "error|fault|decode" | tail -60 > screens/log.txt || true
+          ls -la screens
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: ios/screens/
+
+      - name: Publish release
+        if: ${{ inputs.release }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}-${{ github.run_number }}
+          name: Forma ${{ steps.ver.outputs.version }} (build ${{ github.run_number }})
+          files: ios/Forma-${{ steps.ver.outputs.version }}.ipa

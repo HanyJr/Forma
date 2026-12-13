@@ -2,7 +2,7 @@ name: Forma
 options:
   bundleIdPrefix: com.hanyjr
   deploymentTarget:
-    iOS: "16.0"
+    iOS: "17.0"
   createIntermediateGroups: true
 settings:
   base:
@@ -15,7 +15,7 @@ settings:
     CODE_SIGNING_REQUIRED: "NO"
     CODE_SIGN_IDENTITY: ""
     ENABLE_BITCODE: "NO"
-    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    SWIFT_OPTIMIZATION_LEVEL: "-O"
 targets:
   Forma:
     type: application
@@ -24,9 +24,16 @@ targets:
       - path: Forma
         excludes:
           - "www/**"
-      - path: Forma/www
-        type: folder
-        buildPhase: resources
+          - "Info.plist"
+      - path: Shared
+    dependencies:
+      - target: FormaWidgets
+        embed: true
+    entitlements:
+      path: Forma/Forma.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.hanyjr.forma
     info:
       path: Forma/Info.plist
       properties:
@@ -38,18 +45,55 @@ targets:
           UIImageName: LaunchMark
           UIImageRespectsSafeAreaInsets: true
         UIRequiresFullScreen: true
+        CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        UIStatusBarStyle: UIStatusBarStyleDefault
-        UIViewControllerBasedStatusBarAppearance: true
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        NSSupportsLiveActivities: true
+        ALTAppGroups:
+          - group.com.hanyjr.forma
+        UIAppFonts:
+          - BarlowCondensed-Bold.ttf
+          - BarlowCondensed-ExtraBold.ttf
+          - BarlowCondensed-SemiBold.ttf
+          - Cairo-Bold.ttf
+          - Cairo-Medium.ttf
         NSCameraUsageDescription: Forma uses the camera for your monthly progress photos. They stay on this iPhone.
         NSPhotoLibraryUsageDescription: Pick progress photos from your library. They stay on this iPhone.
         NSPhotoLibraryAddUsageDescription: Save your before/after comparison to Photos.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hanyjr.forma
-        INFOPLIST_FILE: Forma/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_PREVIEWS: "NO"
+
+  FormaWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+        excludes:
+          - "Info.plist"
+      - path: Shared
+    entitlements:
+      path: Widgets/FormaWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.hanyjr.forma
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Forma
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ALTAppGroups:
+          - group.com.hanyjr.forma
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hanyjr.forma.widgets
+        SKIP_INSTALL: "YES"

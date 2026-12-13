@@ -431,3 +431,10 @@ function autoBounds(anim: Animation): [number, number, number, number] {
   if (h < w * 0.62) h = w * 0.62;
   return [cx - w / 2, Math.min(y0, 0) - 4, cx + w / 2, Math.min(y0, 0) - 4 + h];
 }
+
+/** Every animation (without muscle highlights) for the native renderer: keyframes, props and framing. */
+export function ANIMATIONS(): Record<string, Omit<Animation, 'muscles'>> {
+  const out: Record<string, Omit<Animation, 'muscles'>> = {};
+  for (const k of ANIM_KEYS) { const a = getAnimation(k, []); out[k] = { view: a.view, frames: a.frames, props: a.props, floorY: a.floorY, bounds: a.bounds }; }
+  return out;
+}

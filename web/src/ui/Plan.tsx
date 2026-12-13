@@ -26,7 +26,7 @@ export function Plan({ openExercise }: { openExercise: (id: string, slot?: strin
   const groups = (Object.keys(vol) as Group[]).filter((g) => vol[g] > 0);
 
   return (
-    <div class="screen">
+    <div class="screen screen-anim">
       <div class="h-eyebrow">{t('Your program')}</div>
       <div class="h1">{t(SPLIT_TITLE[split])}</div>
       <div class="sub">{t('{n} days a week · each muscle about {f}× a week', { n: p.trainingDays.length, f: perMuscleFrequency(split, p.trainingDays.length) })}</div>
@@ -87,7 +87,7 @@ export function Plan({ openExercise }: { openExercise: (id: string, slot?: strin
         {groups.map((g) => (
           <div key={g} style={{ padding: '6px 0' }}>
             <div class="row between"><span class="sub" style={{ color: 'var(--text)' }}>{t(GROUP_LABEL[g])}</span><span class="tiny">{vol[g]} {t('sets')}</span></div>
-            <div class={`bar mt8 ${vol[g] < 6 ? 'warn' : ''}`}><i style={{ width: `${Math.min(100, (vol[g] / 20) * 100)}%` }} /></div>
+            <div class={`bar mt8 ${vol[g] < 6 ? 'warn' : ''}`}><i style={{ transform: `scaleX(${Math.min(1, vol[g] / 20)})` }} /></div>
           </div>
         ))}
         <div class="tiny mt12">{t(RULE_BY_ID.volume.text)} {p.experience === 'beginner' ? t('Beginners grow well on the lower end — volume increases as you progress.') : ''}</div>

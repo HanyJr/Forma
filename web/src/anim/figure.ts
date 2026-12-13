@@ -569,42 +569,62 @@ export class DemoPlayer {
   private raf = 0;
   private start = 0;
   private offset = 0;
+  private w = 0;
+  private h = 0;
+  private visible = true;
+  private ro?: ResizeObserver;
+  private io?: IntersectionObserver;
+  private ctx: CanvasRenderingContext2D | null;
   speed = 1;
   playing = false;
-  constructor(private canvas: HTMLCanvasElement, private anim: Animation) {}
+  constructor(private canvas: HTMLCanvasElement, private anim: Animation) {
+    this.ctx = canvas.getContext('2d');
+    // Measure the canvas only when its size changes (never inside the frame loop — that forces a layout every frame).
+    this.measure();
+    if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(() => { this.measure(); if (!this.playing) this.draw(this.offset); }); this.ro.observe(canvas); }
+    // Stop drawing while the demo is scrolled off-screen.
+    if (typeof IntersectionObserver !== 'undefined') {
+      this.io = new IntersectionObserver((es) => {
+        const v = es[es.length - 1]?.isIntersecting ?? true;
+        if (v === this.visible) return;
+        this.visible = v;
+        if (this.playing) { if (v) { this.start = performance.now(); this.loop(); } else { this.offset += ((performance.now() - this.start) / 1000) * this.speed; cancelAnimationFrame(this.raf); } }
+      });
+      this.io.observe(canvas);
+    }
+  }
   setAnim(a: Animation) { this.anim = a; this.offset = 0; this.start = performance.now(); this.draw(0); }
-  private resize() {
-    const dpr = window.devicePixelRatio || 1;
+  private measure() {
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
     const r = this.canvas.getBoundingClientRect();
-    const w = Math.max(10, Math.round(r.width * dpr)), h = Math.max(10, Math.round(r.height * dpr));
-    if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
-    return [w, h];
+    this.w = Math.max(10, Math.round(r.width * dpr)); this.h = Math.max(10, Math.round(r.height * dpr));
+    if (this.canvas.width !== this.w || this.canvas.height !== this.h) { this.canvas.width = this.w; this.canvas.height = this.h; }
   }
   draw(t: number) {
-    const [w, h] = this.resize();
-    const ctx = this.canvas.getContext('2d');
-    if (!ctx) return;
-    drawFrame(ctx, this.anim, t, w, h);
+    if (!this.ctx) return;
+    drawFrame(this.ctx, this.anim, t, this.w, this.h);
+  }
+  private loop() {
+    const step = (now: number) => {
+      if (!this.playing || !this.visible) return;
+      this.draw(this.offset + ((now - this.start) / 1000) * this.speed);
+      this.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
   }
   play() {
     if (this.playing) return;
     this.playing = true;
     this.start = performance.now();
-    const loop = (now: number) => {
-      if (!this.playing) return;
-      const t = this.offset + ((now - this.start) / 1000) * this.speed;
-      this.draw(t);
-      this.raf = requestAnimationFrame(loop);
-    };
-    this.raf = requestAnimationFrame(loop);
+    if (this.visible) this.loop();
   }
   pause() {
     if (!this.playing) return;
-    this.offset += ((performance.now() - this.start) / 1000) * this.speed;
+    if (this.visible) this.offset += ((performance.now() - this.start) / 1000) * this.speed;
     this.playing = false;
     cancelAnimationFrame(this.raf);
   }
   restart() { this.offset = 0; this.start = performance.now(); if (!this.playing) this.draw(0); }
   setSpeed(s: number) { if (this.playing) { this.pause(); this.speed = s; this.play(); } else this.speed = s; }
-  destroy() { this.playing = false; cancelAnimationFrame(this.raf); }
+  destroy() { this.playing = false; cancelAnimationFrame(this.raf); this.ro?.disconnect(); this.io?.disconnect(); }
 }

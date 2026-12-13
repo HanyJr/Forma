@@ -6,3 +6,5 @@ ios/*.ipa
 ios/Forma.xcodeproj/
 ios/Forma/www/index.html
 .DS_Store
+ios/Forma/Resources/Engine/
+ios/screens/
