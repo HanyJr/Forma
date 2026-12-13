@@ -20,7 +20,7 @@ struct FormaApp: App {
                 .environment(updater)
                 .preferredColorScheme(store.colorScheme)
                 .environment(\.layoutDirection, store.layoutDirection)
-                .tint(Pulse.accent)
+                .tint(Pulse.accentText)
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in Core.shared.flush() }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                     if Launch.screen == nil { updater.check(force: false) }
@@ -59,7 +59,7 @@ struct RootView: View {
             if store.hasProfile {
                 TabView(selection: $tab) {
                     TodayScreen(openWorkout: { showWorkout = true }, openSettings: { showSettings = true }, goTab: { tab = $0 })
-                        .tabItem { Label(t("Today"), systemImage: "flame.fill") }.tag(Tab.today)
+                        .tabItem { Label(t("Today"), systemImage: "figure.strengthtraining.traditional") }.tag(Tab.today)
                     PlanScreen()
                         .tabItem { Label(t("Plan"), systemImage: "calendar") }.tag(Tab.plan)
                     NutritionScreen()

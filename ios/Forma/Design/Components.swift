@@ -18,9 +18,9 @@ struct Card<Content: View>: View {
                     RoundedRectangle(cornerRadius: Pulse.radius, style: .continuous).strokeBorder(style == .warn ? Pulse.warn : Pulse.accent, lineWidth: 2)
                 }
             }
-            .foregroundStyle(style == .hero ? Pulse.accentInk : style == .blue ? Pulse.blueInk : Pulse.text)
+            .foregroundStyle(style == .hero ? Pulse.heroText : Pulse.text)
     }
-    private var background: Color { style == .hero ? Pulse.accent : style == .blue ? Pulse.blue : Pulse.card }
+    private var background: Color { style == .hero ? Pulse.hero : Pulse.card }
 }
 
 struct SectionTitle: View {
@@ -53,8 +53,8 @@ struct PulseButtonStyle: ButtonStyle {
             .frame(maxWidth: full ? .infinity : nil)
             .font(small ? .subheadline.weight(.bold) : .body.weight(.bold))
             .padding(.horizontal, small ? 14 : 20)
-            .frame(minHeight: small ? 40 : 54)
-            .background(bg, in: RoundedRectangle(cornerRadius: small ? 13 : 17, style: .continuous))
+            .frame(minHeight: small ? 40 : 52)
+            .background(bg, in: RoundedRectangle(cornerRadius: small ? 11 : 14, style: .continuous))
             .foregroundStyle(fg)
             .opacity(enabled ? 1 : 0.45)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
@@ -65,18 +65,18 @@ struct PulseButtonStyle: ButtonStyle {
         switch kind {
         case .primary: Pulse.accent
         case .secondary: Pulse.fill
-        case .ink: Pulse.accentInk
+        case .ink: Pulse.accent
         case .ghost: .clear
         case .danger: Pulse.bad.opacity(0.14)
-        case .onHero: Pulse.accentInk.opacity(0.12)
+        case .onHero: Color.white.opacity(0.10)
         }
     }
     private var fg: Color {
         switch kind {
         case .primary: Pulse.accentInk
-        case .ink: Pulse.accent
+        case .ink: Pulse.accentInk
         case .danger: Pulse.bad
-        case .onHero: Pulse.accentInk
+        case .onHero: Pulse.heroText
         default: Pulse.text
         }
     }
@@ -239,7 +239,7 @@ struct Bullets: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, s in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Circle().fill(Pulse.accent).frame(width: 5, height: 5).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                    Circle().fill(Pulse.accentText).frame(width: 5, height: 5).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
                     Text(s).font(.subheadline).foregroundStyle(Pulse.text).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -265,14 +265,14 @@ struct Ring: View {
     let value: Double
     var size: CGFloat = 76
     var line: CGFloat = 10
-    var color: Color = Pulse.accentInk
-    var track: Color = Pulse.accentInk.opacity(0.18)
+    var color: Color = Pulse.accent
+    var track: Color = Color.white.opacity(0.12)
     var label: String
     var body: some View {
         ZStack {
             Circle().stroke(track, lineWidth: line)
             Circle().trim(from: 0, to: max(0.001, min(1, value))).stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round)).rotationEffect(.degrees(-90))
-            Text(label).font(Typo.number(21)).foregroundStyle(color).environment(\.layoutDirection, .leftToRight)
+            Text(label).font(Typo.number(21)).foregroundStyle(Pulse.heroText).environment(\.layoutDirection, .leftToRight)
         }
         .frame(width: size, height: size)
         .animation(Pulse.spring, value: value)
@@ -291,7 +291,7 @@ struct TrendChart: View {
                 if p.series == "b" {
                     PointMark(x: .value("Date", p.x), y: .value("Value", p.y)).foregroundStyle(Pulse.dim2.opacity(0.7)).symbolSize(14)
                 } else {
-                    LineMark(x: .value("Date", p.x), y: .value("Value", p.y)).foregroundStyle(Pulse.accent).lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round)).interpolationMethod(.catmullRom)
+                    LineMark(x: .value("Date", p.x), y: .value("Value", p.y)).foregroundStyle(Pulse.accentText).lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round)).interpolationMethod(.catmullRom)
                 }
             }
             .chartYScale(domain: .automatic(includesZero: false))
@@ -355,4 +355,12 @@ extension EnvironmentValues {
 extension View {
     /// Stretch a Pulse-styled button across the available width.
     func fullWidth() -> some View { environment(\.pulseFullWidth, true).frame(maxWidth: .infinity) }
+}
+
+extension View {
+    /// Liquid Glass for floating controls on iOS 26+, a quiet surface before that. (Glass is for controls, never content.)
+    @ViewBuilder func controlGlass<S: Shape>(in shape: S) -> some View {
+        if #available(iOS 26.0, *) { glassEffect(.regular.interactive(), in: shape) }
+        else { background(Pulse.card, in: shape) }
+    }
 }

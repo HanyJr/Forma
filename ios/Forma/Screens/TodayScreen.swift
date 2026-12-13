@@ -78,14 +78,14 @@ struct TodayScreen: View {
             Spacer(minLength: 8)
             if vm.streak > 0 {
                 HStack(spacing: 4) {
-                    Image(systemName: "flame.fill").foregroundStyle(Pulse.accent)
+                    Image(systemName: "flame.fill").foregroundStyle(Pulse.accentText)
                     Text("\(vm.streak)").font(Typo.number(20))
                 }
-                .padding(.horizontal, 12).frame(height: 40).background(Pulse.card, in: Capsule())
+                .padding(.horizontal, 12).frame(height: 40).controlGlass(in: Capsule())
                 .accessibilityElement(children: .combine).accessibilityLabel(t("{n} workout streak", ["n": vm.streak]))
             }
             Button(action: openSettings) {
-                Image(systemName: "gearshape.fill").font(.title3).frame(width: 44, height: 44).background(Pulse.card, in: Circle())
+                Image(systemName: "gearshape.fill").font(.title3).frame(width: 44, height: 44).controlGlass(in: Circle())
             }
             .buttonStyle(PressStyle()).foregroundStyle(Pulse.text).accessibilityLabel(t("Settings"))
         }
@@ -97,16 +97,16 @@ struct TodayScreen: View {
         case "active":
             Button(action: openWorkout) {
                 Card(style: .hero) {
-                    Eyebrow(t("In progress")).foregroundStyle(Pulse.accentInk.opacity(0.7))
+                    Eyebrow(t("In progress")).foregroundStyle(Pulse.accent)
                     Text(vm.activeTitle ?? "").font(Typo.display(44)).displayCase().padding(.top, 2)
                     Label(t("Continue workout"), systemImage: "play.fill").frame(maxWidth: .infinity).font(.body.weight(.bold))
-                        .frame(minHeight: 54).background(Pulse.accentInk, in: RoundedRectangle(cornerRadius: 17, style: .continuous)).foregroundStyle(Pulse.accent).padding(.top, 16)
+                        .frame(minHeight: 52).background(Pulse.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).foregroundStyle(Pulse.accentInk).padding(.top, 16)
                 }
             }
             .buttonStyle(PressStyle())
         case "done":
             Card(style: .hero) {
-                Eyebrow(t("Workout done today ✓")).foregroundStyle(Pulse.accentInk.opacity(0.7))
+                Eyebrow(t("Workout done today ✓")).foregroundStyle(Pulse.accent)
                 Text(t("Nice work")).font(Typo.display(44)).displayCase()
                 Text(t("Great work. Eat your targets, sleep 7–9 hours — that is when the muscle is built.")).font(.subheadline).padding(.top, 6)
                 if let n = vm.nextText { Text(n).font(.footnote).opacity(0.75).padding(.top, 6) }
@@ -117,7 +117,7 @@ struct TodayScreen: View {
                 Card(style: .hero) {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(s.eyebrow).font(.caption.weight(.bold)).textCase(.uppercase).tracking(0.6).opacity(0.72)
+                            Text(s.eyebrow).font(.caption.weight(.bold)).textCase(.uppercase).tracking(0.8).foregroundStyle(Pulse.accent)
                             Text(s.title).font(Typo.display(48)).displayCase().lineLimit(1).minimumScaleFactor(0.6)
                             Text(s.focus).font(.subheadline.weight(.semibold))
                         }
@@ -157,7 +157,7 @@ struct TodayScreen: View {
     }
 
     private func heroChip(_ s: String) -> some View {
-        Text(s).font(.footnote.weight(.semibold)).padding(.horizontal, 10).padding(.vertical, 6).background(Pulse.accentInk.opacity(0.12), in: Capsule())
+        Text(s).font(.footnote.weight(.semibold)).padding(.horizontal, 10).padding(.vertical, 6).background(Color.white.opacity(0.10), in: Capsule())
     }
 
     // MARK: tiles
@@ -166,7 +166,7 @@ struct TodayScreen: View {
         HStack(spacing: 12) {
             Button { goTab(.food) } label: {
                 Card(style: .blue) {
-                    Eyebrow(t("Protein")).foregroundStyle(Pulse.blueInk.opacity(0.7))
+                    Eyebrow(t("Protein")).foregroundStyle(Pulse.blue)
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text("\(vm.protein)").font(Typo.number(40))
                         Text("+ g").font(Typo.numberSemi(18))

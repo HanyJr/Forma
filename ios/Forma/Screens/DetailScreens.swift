@@ -14,7 +14,7 @@ struct SummaryScreen: View {
                 VStack(alignment: .leading, spacing: 14) {
                     if let vm {
                         VStack(spacing: 6) {
-                            Image(systemName: "checkmark.seal.fill").font(.system(size: 54)).foregroundStyle(Pulse.accent).symbolEffect(.bounce, value: vm.stats)
+                            Image(systemName: "checkmark.seal.fill").font(.system(size: 54)).foregroundStyle(Pulse.accentText).symbolEffect(.bounce, value: vm.stats)
                             Text(t("Workout saved")).font(Typo.display(40)).displayCase()
                             Text(vm.stats).font(.subheadline).foregroundStyle(Pulse.dim).multilineTextAlignment(.center)
                         }

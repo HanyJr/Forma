@@ -35,7 +35,7 @@ struct WorkoutScreen: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 12) {
                             header(vm)
-                            routineButton(t("Warm-up"), t("5 min · light cardio + dynamic moves"), "flame.fill", done: vm.warmupDone) { routine = RoutineRoute(kind: "warmup") }
+                            routineButton(t("Warm-up"), t("5 min · light cardio + dynamic moves"), "figure.run", done: vm.warmupDone) { routine = RoutineRoute(kind: "warmup") }
                             ForEach(vm.exercises) { e in
                                 ExerciseCard(e: e, open: open == e.index, actions: actions(for: e), onToggle: { withAnimation(Pulse.spring) { open = open == e.index ? -1 : e.index } })
                                     .id(e.index)
@@ -448,23 +448,24 @@ struct RestBar: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(t("Rest")).font(.caption.weight(.heavy)).textCase(.uppercase).tracking(1)
-                Text(timerInterval: Date()...rest.end, countsDown: true).font(Typo.number(46)).monospacedDigit().environment(\.layoutDirection, .leftToRight)
+                Text(timerInterval: Date()...rest.end, countsDown: true).font(Typo.number(46)).monospacedDigit().foregroundStyle(Pulse.accent).environment(\.layoutDirection, .leftToRight)
                 Text(rest.label).font(.footnote.weight(.semibold)).opacity(0.75).lineLimit(1)
             }
             Spacer()
             Button("+30s", action: onAdd).buttonStyle(PulseButtonStyle(kind: .onHero, small: true))
             Button(t("Skip"), action: onSkip).buttonStyle(PulseButtonStyle(kind: .ink, small: true))
         }
-        .foregroundStyle(Pulse.accentInk)
+        .foregroundStyle(Pulse.heroText)
         .padding(.vertical, 12).padding(.leading, 18).padding(.trailing, 12)
         .background {
             ZStack(alignment: .leading) {
-                Pulse.accent
-                Pulse.accentInk.opacity(0.10).scaleEffect(x: drain, y: 1, anchor: .leading)
+                Pulse.hero
+                Pulse.accent.opacity(0.14).scaleEffect(x: drain, y: 1, anchor: .leading)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .shadow(color: Pulse.accent.opacity(0.35), radius: 20, y: 10)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Pulse.accent.opacity(0.35), lineWidth: 1))
+        .shadow(color: .black.opacity(0.35), radius: 20, y: 10)
         .onAppear(perform: animate)
         .onChange(of: rest.end) { _, _ in animate() }
         .task(id: rest.end) {

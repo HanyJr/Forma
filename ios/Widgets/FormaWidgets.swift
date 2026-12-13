@@ -3,8 +3,8 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-private let orange = Color(red: 1, green: 0.42, blue: 0.17)
-private let ink = Color(red: 0.047, green: 0.039, blue: 0.035)
+private let orange = Color(red: 0.784, green: 0.945, blue: 0.208) // Forma volt #C8F135
+private let ink = Color(red: 0.043, green: 0.047, blue: 0.039) // graphite #0B0C0A
 
 @main
 struct FormaWidgets: WidgetBundle {
@@ -38,7 +38,7 @@ struct WorkoutLiveActivity: Widget {
                         Text(s.exercise).font(.headline).lineLimit(1)
                         if !s.setText.isEmpty { Text(s.setText).font(.subheadline).foregroundStyle(.secondary) }
                         if s.canComplete {
-                            Button(intent: CompleteSetIntent()) { Label("Set done", systemImage: "checkmark").frame(maxWidth: .infinity) }
+                            Button(intent: CompleteSetIntent()) { Label("Set done", systemImage: "checkmark").frame(maxWidth: .infinity).foregroundStyle(ink) }
                                 .tint(orange).buttonStyle(.borderedProminent)
                         }
                     }
