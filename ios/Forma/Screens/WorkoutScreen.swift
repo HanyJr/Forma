@@ -193,13 +193,13 @@ struct WorkoutScreen: View {
             Text(t("Lower the weight for the next sets?")).font(Typo.title(24)).displayCase()
             Text(t("You stopped well short of {lo} reps. Dropping to {w} lets you finish quality sets — that builds more muscle than grinding failed reps.", ["lo": d.repLo, "w": d.to.kgText])).font(.subheadline).foregroundStyle(Pulse.dim)
             HStack(spacing: 8) {
-                Button(t("Keep weight")) { let r = vm?.exercises[d.ei].target.rest ?? 90; drop = nil; startRest(Double(r), t("Rest, then try again")) }.buttonStyle(.secondary).frame(maxWidth: .infinity)
+                Button(t("Keep weight")) { let r = vm?.exercises[d.ei].target.rest ?? 90; drop = nil; startRest(Double(r), t("Rest, then try again")) }.buttonStyle(.secondary).fullWidth()
                 Button(t("Drop to {w}", ["w": d.to.kgText])) {
                     store.act("updateSet", d.ei, d.si + 1, ["weight": d.to])
                     let r = vm?.exercises[d.ei].target.rest ?? 90
                     drop = nil
                     startRest(Double(r), t("Next set at {w}", ["w": d.to.kgText]))
-                }.buttonStyle(.primary).frame(maxWidth: .infinity)
+                }.buttonStyle(.primary).fullWidth()
             }
         }
         .padding(20)
@@ -593,7 +593,7 @@ struct FinishSheet: View {
             .background(Pulse.bg)
             .navigationTitle(t("Finish workout?"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("Keep training")) { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(t("Keep training")) } }
         }
         .task { vm = await Core.shared.vm("finish") }
     }

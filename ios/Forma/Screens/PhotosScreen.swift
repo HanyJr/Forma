@@ -71,7 +71,7 @@ struct PhotosScreen: View {
                     if let img = shareImage {
                         ShareLink(item: Image(uiImage: img), preview: SharePreview(t("My progress"), image: Image(uiImage: img))) {
                             Label(t("Share side by side"), systemImage: "square.and.arrow.up")
-                        }.buttonStyle(.secondary).frame(maxWidth: .infinity)
+                        }.buttonStyle(.secondary).fullWidth()
                     }
                 }
                 Color.clear.frame(height: 0).task(id: "\(aId ?? "")-\(bId ?? "")-\(pose)-\(vm.sets.count)") { renderShare(vm) }

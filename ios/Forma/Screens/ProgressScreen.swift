@@ -64,7 +64,7 @@ struct ProgressScreen: View {
                 }
             }
         }
-        Button(t("Run weekly review now")) { store.act("forceReview") }.buttonStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 8)
+        Button(t("Run weekly review now")) { store.act("forceReview") }.buttonStyle(.secondary).fullWidth().padding(.top, 8)
     }
 
     @ViewBuilder private func strength(_ vm: ProgressVM) -> some View {
@@ -126,7 +126,7 @@ struct MeasureSheet: View {
             Button(t("Save")) {
                 let d = Date(); let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
                 store.act("logMeasure", ["date": f.string(from: d), "chest": chest, "arm": arm, "waist": waist, "thigh": thigh]); dismiss()
-            }.buttonStyle(.primary).frame(maxWidth: .infinity)
+            }.buttonStyle(.primary).fullWidth()
         }
         .padding(20)
         .onAppear { chest = last?.chest ?? 90; arm = last?.arm ?? 28; waist = last?.waist ?? 75; thigh = last?.thigh ?? 48 }

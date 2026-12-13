@@ -44,7 +44,7 @@ struct OnboardingScreen: View {
             VStack(spacing: 8) {
                 if !valid { Text(t("Pick at least 2 training days.")).font(.footnote).foregroundStyle(Pulse.warn) }
                 Button(step == steps.count - 1 ? (editing ? t("Save changes") : t("Create my plan")) : t("Continue")) { next() }
-                    .buttonStyle(.primary).frame(maxWidth: .infinity).disabled(!valid)
+                    .buttonStyle(.primary).fullWidth().disabled(!valid)
             }
             .padding(.horizontal, 20).padding(.vertical, 12)
             .background(.bar)

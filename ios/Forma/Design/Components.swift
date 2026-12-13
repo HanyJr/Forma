@@ -46,9 +46,11 @@ struct PulseButtonStyle: ButtonStyle {
     var kind: Kind = .secondary
     var small = false
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.pulseFullWidth) private var full
     init(kind: Kind = .secondary, small: Bool = false) { self.kind = kind; self.small = small }
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .frame(maxWidth: full ? .infinity : nil)
             .font(small ? .subheadline.weight(.bold) : .body.weight(.bold))
             .padding(.horizontal, small ? 14 : 20)
             .frame(minHeight: small ? 40 : 54)
@@ -345,4 +347,12 @@ extension Double {
 extension Optional {
     /// For engine arguments: the value, or JSON null.
     var orNull: Any { map { $0 as Any } ?? NSNull() }
+}
+
+extension EnvironmentValues {
+    @Entry var pulseFullWidth = false
+}
+extension View {
+    /// Stretch a Pulse-styled button across the available width.
+    func fullWidth() -> some View { environment(\.pulseFullWidth, true).frame(maxWidth: .infinity) }
 }

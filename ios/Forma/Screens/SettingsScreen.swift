@@ -91,7 +91,7 @@ struct SettingsScreen: View {
                         Card { Bullets(items: vm.sources) }
 
                         Button(t("Reset everything"), role: .destructive) { confirmReset = true }
-                            .buttonStyle(PulseButtonStyle(kind: .danger)).frame(maxWidth: .infinity).padding(.top, 8)
+                            .buttonStyle(PulseButtonStyle(kind: .danger)).fullWidth().padding(.top, 8)
                         Text(t("Forma is not a doctor. Keep taking your medicine as prescribed.")).font(.caption).foregroundStyle(Pulse.dim2).frame(maxWidth: .infinity).padding(.top, 4)
                     }
                     .padding(16)

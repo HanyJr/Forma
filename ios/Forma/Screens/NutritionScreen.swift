@@ -174,8 +174,8 @@ struct FoodSheet: View {
                                 }.padding(.vertical, 6)
                             }
                         }
-                        Button(t("I don’t eat this — remove it"), role: .destructive) { exclude() }.buttonStyle(PulseButtonStyle(kind: .danger)).frame(maxWidth: .infinity)
-                        if vm.swapped { Button(t("Reset swap")) { resetSwap() }.buttonStyle(.secondary).frame(maxWidth: .infinity) }
+                        Button(t("I don’t eat this — remove it"), role: .destructive) { exclude() }.buttonStyle(PulseButtonStyle(kind: .danger)).fullWidth()
+                        if vm.swapped { Button(t("Reset swap")) { resetSwap() }.buttonStyle(.secondary).fullWidth() }
                     }.padding(16)
                 } else { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
             }
@@ -234,7 +234,7 @@ struct ShakeSheet: View {
                             let keep = items.filter { $0.grams > 0 }.map { ["foodId": $0.foodId, "grams": $0.grams] as [String: Any] }
                             var shake = (profileShake() ?? [:]); shake["items"] = keep
                             store.act("updateProfile", ["shake": shake]); dismiss()
-                        }.buttonStyle(.primary).frame(maxWidth: .infinity)
+                        }.buttonStyle(.primary).fullWidth()
                     } else { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
                 }.padding(16)
             }

@@ -31,7 +31,7 @@ struct PlanScreen: View {
                             Spacer()
                             HStack(spacing: 6) {
                                 Button { weekOffset -= 1 } label: { Image(systemName: "chevron.backward") }.buttonStyle(.smallSecondary).accessibilityLabel(t("Previous week"))
-                                Button(t("This week")) { weekOffset = 0 }.buttonStyle(.smallSecondary)
+                                Button { weekOffset = 0 } label: { Text(t("This week")).lineLimit(1).fixedSize() }.buttonStyle(.smallSecondary)
                                 Button { weekOffset += 1 } label: { Image(systemName: "chevron.forward") }.buttonStyle(.smallSecondary).accessibilityLabel(t("Next week"))
                             }
                         }.padding(.top, 14)

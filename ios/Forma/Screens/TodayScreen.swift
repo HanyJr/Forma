@@ -135,7 +135,7 @@ struct TodayScreen: View {
                         Button { startTapped(vm) } label: { Label(t("Start workout"), systemImage: "play.fill").frame(maxWidth: .infinity) }
                             .buttonStyle(PulseButtonStyle(kind: .ink)).padding(.top, 16)
                         HStack(spacing: 8) {
-                            Button(t("Warm-up first (5 min)")) { routine = RoutineRoute(kind: "warmup", type: s.type) }.buttonStyle(PulseButtonStyle(kind: .onHero, small: true)).frame(maxWidth: .infinity)
+                            Button(t("Warm-up first (5 min)")) { routine = RoutineRoute(kind: "warmup", type: s.type) }.buttonStyle(PulseButtonStyle(kind: .onHero, small: true)).fullWidth()
                             Button(t("Skip")) { confirmSkip = true }.buttonStyle(PulseButtonStyle(kind: .onHero, small: true))
                         }
                         .padding(.top, 8)
@@ -425,8 +425,8 @@ struct ProposalCard: View {
             if let e = p.evidence { Text(t("Why this works:") + " " + e).font(.footnote).foregroundStyle(Pulse.dim).padding(.top, 6) }
             if p.status == "pending" {
                 HStack(spacing: 8) {
-                    Button(t("Not now")) { store.act("decide", p.id, false) }.buttonStyle(.smallSecondary).frame(maxWidth: .infinity)
-                    Button(t("Approve")) { store.act("decide", p.id, true); Toast.shared.show(t("Applied ✓")) }.buttonStyle(.smallPrimary).frame(maxWidth: .infinity)
+                    Button(t("Not now")) { store.act("decide", p.id, false) }.buttonStyle(.smallSecondary).fullWidth()
+                    Button(t("Approve")) { store.act("decide", p.id, true); Toast.shared.show(t("Applied ✓")) }.buttonStyle(.smallPrimary).fullWidth()
                 }.padding(.top, 12)
             } else {
                 Text(p.status == "approved" ? t("Approved ✓") : t("Dismissed")).font(.footnote).foregroundStyle(Pulse.dim).padding(.top, 8)
@@ -469,7 +469,7 @@ struct WeightSheet: View {
             Text(t("Morning weight")).font(Typo.title(24)).displayCase()
             Text(t("Same time each day, after the bathroom, before food. Daily swings of 1–2 kg are normal — the app looks at the weekly average.")).font(.subheadline).foregroundStyle(Pulse.dim)
             HStack { Spacer(); NumStepper(value: $v, step: 0.1, range: 30...250) { String(format: "%.1f kg", $0) }; Spacer() }
-            Button(t("Save")) { store.act("logWeight", (v * 10).rounded() / 10); Native.haptic("success"); dismiss() }.buttonStyle(.primary).frame(maxWidth: .infinity)
+            Button(t("Save")) { store.act("logWeight", (v * 10).rounded() / 10); Native.haptic("success"); dismiss() }.buttonStyle(.primary).fullWidth()
         }
         .padding(20)
         .onAppear { v = initial }

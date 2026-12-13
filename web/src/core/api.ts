@@ -1,3 +1,7 @@
+// JavaScriptCore has only the language itself — no web APIs. Polyfill the few the engine uses.
+// (Must run before anything else; the state is plain JSON so a JSON clone is exact.)
+if (typeof (globalThis as any).structuredClone !== 'function') (globalThis as any).structuredClone = (x: unknown) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
+
 // Entry point of the headless core that runs inside the native app (JavaScriptCore — no web view).
 // Swift calls FormaCore.vm(...) for screen data and FormaCore.act(...) for actions; the store persists
 // through the native bridge exactly like before, so existing user data loads unchanged.

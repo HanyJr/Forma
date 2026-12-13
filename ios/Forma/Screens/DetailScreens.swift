@@ -47,7 +47,7 @@ struct SummaryScreen: View {
                                 }.padding(.vertical, 5)
                             }
                         }
-                        Button(t("Done")) { dismiss() }.buttonStyle(.primary).frame(maxWidth: .infinity).padding(.top, 8)
+                        Button(t("Done")) { dismiss() }.buttonStyle(.primary).fullWidth().padding(.top, 8)
                     } else { ProgressView().frame(maxWidth: .infinity, minHeight: 300) }
                 }
                 .padding(20)
@@ -211,7 +211,7 @@ struct RoutineScreen: View {
                                 }.buttonStyle(PressStyle())
                             }
                         }
-                        Button(vm.doneLabel) { Native.haptic("success"); onDone() }.buttonStyle(.primary).frame(maxWidth: .infinity)
+                        Button(vm.doneLabel) { Native.haptic("success"); onDone() }.buttonStyle(.primary).fullWidth()
                     }
                     .padding(16)
                 } else { ProgressView().frame(maxWidth: .infinity, minHeight: 300) }
