@@ -76,7 +76,7 @@ struct ExerciseScreen: View {
                     VStack(alignment: .leading, spacing: 14) {
                         Eyebrow(vm.eyebrow)
                         Text(vm.name).font(Typo.display(34)).displayCase()
-                        ExerciseDemo(anim: vm.anim, muscles: vm.highlight, yt: vm.video.yt, start: vm.video.start, end: vm.video.end, credit: vm.video.credit)
+                        ExerciseDemo(exId: vm.id, anim: vm.anim, muscles: vm.highlight, yt: vm.video.yt, start: vm.video.start, end: vm.video.end, credit: vm.video.credit)
                         if let w = vm.warning {
                             Card(style: .warn) { Text(t("Heads up")).font(.headline).foregroundStyle(Pulse.warn); Text(w).font(.subheadline).padding(.top, 4) }
                         }
@@ -173,14 +173,14 @@ struct RoutineScreen: View {
                     VStack(alignment: .leading, spacing: 14) {
                         Eyebrow(vm.eyebrow)
                         Text(vm.title).font(Typo.display(32)).displayCase()
-                        Seg(options: [("real", t("Real")), ("animated", t("Animated"))], value: $mode).frame(maxWidth: 220)
-                        if mode == "real" && !failed {
+                        Seg(options: [("animated", t("Animated")), ("video", t("Video"))], value: $mode).frame(maxWidth: 220)
+                        if mode == "video" && !failed {
                             YouTubePlayer(id: vm.video.yt, muted: $muted, playing: $playing, onFail: { failed = true })
                                 .aspectRatio(16 / 9, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                             Text(t("Follow-along video") + " · " + vm.video.title).font(.caption).foregroundStyle(Pulse.dim)
                         } else {
                             AnimatedDemo(anim: m.anim, muscles: m.highlight).id(m.id)
-                            if failed && mode == "real" { Text(t("Video unavailable — showing the animated demo instead.")).font(.caption).foregroundStyle(Pulse.warn) }
+                            if failed && mode == "video" { Text(t("Video unavailable — showing the animated demo instead.")).font(.caption).foregroundStyle(Pulse.warn) }
                         }
                         Card {
                             HStack(alignment: .firstTextBaseline) {
@@ -221,7 +221,7 @@ struct RoutineScreen: View {
         }
         .task {
             vm = await Core.shared.vm("routine", Args.json(route.kind, route.type.orNull))
-            mode = store.media
+            mode = store.media == "video" ? "video" : "animated"
             reset()
         }
         .onReceive(tick) { _ in

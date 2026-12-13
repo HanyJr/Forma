@@ -47,7 +47,7 @@ extension UIColor {
 }
 
 /// Typography: Apple system fonts only (SF Pro, SF Arabic for Arabic) — native, legible, Dynamic Type.
-/// Display text is bold with tight tracking and sentence case; numbers use tabular digits.
+/// Display text is bold capitals; numbers use tabular digits.
 enum Typo {
     @MainActor static var arabic: Bool { L10n.store?.isArabic ?? false }
     @MainActor static func display(_ size: CGFloat) -> Font { .system(size: (size * 0.74).rounded(), weight: .bold) }
@@ -57,6 +57,6 @@ enum Typo {
 }
 
 extension View {
-    /// Display text: sentence case, tight tracking (premium, calm). Kept as a modifier so it's one switch.
-    @MainActor func displayCase() -> some View { tracking(Typo.arabic ? 0 : -0.4) }
+    /// Display text: bold system grotesk in capitals with a little air (the "Ember" type Ian picked). Arabic has no case.
+    @MainActor func displayCase() -> some View { textCase(Typo.arabic ? nil : .uppercase).tracking(Typo.arabic ? 0 : 0.3) }
 }

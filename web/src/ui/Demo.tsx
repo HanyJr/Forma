@@ -29,9 +29,9 @@ function loadYT(): Promise<any> {
 
 export function Demo({ ex, compact = false }: { ex: Exercise; compact?: boolean }) {
   const st = useStore();
-  const [mode, setMode] = useState<'real' | 'animated'>(st.media);
+  const [mode, setMode] = useState<'real' | 'animated'>(st.media === 'animated' ? 'animated' : 'real');
   const [failed, setFailed] = useState<string | null>(null);
-  useEffect(() => { setFailed(null); setMode(st.media); }, [ex.id]);
+  useEffect(() => { setFailed(null); setMode(st.media === 'animated' ? 'animated' : 'real'); }, [ex.id]);
   const effective = mode === 'real' && !failed ? 'real' : 'animated';
   return (
     <div>

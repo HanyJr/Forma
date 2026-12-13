@@ -353,7 +353,7 @@ struct CompactDemo: View {
     var body: some View {
         Group {
             if let info {
-                ExerciseDemo(anim: info.anim, muscles: info.highlight, yt: info.video.yt, start: info.video.start, end: info.video.end, compact: true)
+                ExerciseDemo(exId: info.id, anim: info.anim, muscles: info.highlight, yt: info.video.yt, start: info.video.start, end: info.video.end, compact: true)
             } else {
                 AnimatedDemo(anim: e.ex.anim, muscles: [], compact: true)
             }

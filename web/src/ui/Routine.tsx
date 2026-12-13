@@ -11,7 +11,7 @@ import { RealVideo } from './Demo';
 
 export function RoutinePlayer({ routine, onClose, onDone }: { routine: Routine; onClose: () => void; onDone: () => void }) {
   const st = useStore();
-  const [mode, setMode] = useState<'real' | 'animated'>(st.media);
+  const [mode, setMode] = useState<'real' | 'animated'>(st.media === 'animated' ? 'animated' : 'real');
   const [i, setI] = useState(0);
   const [left, setLeft] = useState(routine.moves[0].seconds);
   const [running, setRunning] = useState(false);

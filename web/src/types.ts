@@ -99,7 +99,7 @@ export interface AppState {
   proposals: Proposal[];
   reviews: WeeklyReview[];
   chat: ChatMsg[];
-  media: 'real' | 'animated';
+  media: 'real' | 'animated' | 'video';
   theme: 'system' | 'light' | 'dark';
   lang: 'en' | 'ar';
   warmupPref: boolean;

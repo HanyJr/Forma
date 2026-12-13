@@ -101,7 +101,7 @@ struct OnboardingScreen: View {
                     }
                     VStack(spacing: 10) {
                         Image("BrandMark").resizable().scaledToFit().frame(width: 64, height: 64).foregroundStyle(Pulse.accentText)
-                        Text("forma").font(.system(size: 40, weight: .bold)).tracking(-1.5).environment(\.layoutDirection, .leftToRight)
+                        Text("FORMA").font(.system(size: 38, weight: .heavy)).tracking(3).environment(\.layoutDirection, .leftToRight)
                         Text(t("Your free personal trainer")).font(.subheadline).foregroundStyle(Pulse.dim)
                     }.frame(maxWidth: .infinity).padding(.vertical, 8)
                 }

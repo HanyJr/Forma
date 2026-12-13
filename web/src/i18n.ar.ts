@@ -1178,5 +1178,10 @@ export const AR: Record<string, string> = {
  "age {a}": "سنك {a}",
  "waiting for your doctor’s OK": "مستني موافقة الدكتور",
  "sensitive joint": "مفصل حساس",
- "Based on: {x}.": "محسوب على: {x}."
+ "Based on: {x}.": "محسوب على: {x}.",
+ "Video": "فيديو",
+ "End": "النهاية",
+ "Photo demonstration: start and end position": "شرح بالصور: وضع البداية والنهاية",
+ "Photos: free-exercise-db (public domain)": "الصور: free-exercise-db (ملكية عامة)",
+ "No photos for this move yet — showing the animation.": "مفيش صور للتمرين ده لسه — هنعرض الأنيميشن."
 };

@@ -87,7 +87,7 @@ export const actions = {
   updateProfile(patch: Partial<Profile>) {
     setState((s) => ({ ...s, profile: { ...s.profile!, ...patch } }));
   },
-  setMedia(m: 'real' | 'animated') { setState((s) => ({ ...s, media: m })); },
+  setMedia(m: 'real' | 'animated' | 'video') { setState((s) => ({ ...s, media: m })); },
   setTheme(m: AppState['theme']) { setState((s) => ({ ...s, theme: m })); },
   setLang(l: AppState['lang']) { setState((s) => ({ ...s, lang: l })); },
   tooHeavy(ei: number, backTo: number) {

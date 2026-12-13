@@ -39,7 +39,7 @@ struct SettingsScreen: View {
                         Card {
                             row(t("Theme")) { Seg(options: [("system", t("Auto")), ("light", t("Light")), ("dark", t("Dark"))], value: Binding(get: { vm.theme }, set: { store.act("setTheme", $0) })).frame(width: 210) }
                             row(t("Language")) { Seg(options: [("en", "English"), ("ar", "عربي")], value: Binding(get: { vm.lang }, set: { store.act("setLang", $0) })).frame(width: 210) }
-                            row(t("Exercise demos")) { Seg(options: [("real", t("Real")), ("animated", t("Animated"))], value: Binding(get: { vm.media }, set: { store.act("setMedia", $0) })).frame(width: 210) }
+                            row(t("Exercise demos")) { Seg(options: [("real", t("Photos")), ("animated", t("Animated")), ("video", t("Video"))], value: Binding(get: { vm.media }, set: { store.act("setMedia", $0) })).frame(width: 230) }
                             row(t("Week starts on")) {
                                 Seg(options: [(6, t("Sat")), (0, t("Sun")), (1, t("Mon"))], value: Binding(get: { vm.weekStartsOn }, set: { store.act("updateProfile", ["weekStartsOn": $0]) })).frame(width: 210)
                             }

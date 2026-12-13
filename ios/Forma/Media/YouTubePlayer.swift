@@ -73,7 +73,53 @@ struct YouTubePlayer: UIViewRepresentable {
 }
 
 /// Real / Animated demo with automatic fallback to the animation if the video can't load.
+/// Real-person photo demo: the start and end positions of the move (public-domain photos from
+/// free-exercise-db, bundled in the app — works offline), crossfading at a lifting tempo.
+enum DemoPhotos {
+    static func has(_ id: String) -> Bool { Bundle.main.url(forResource: id + "_0", withExtension: "jpg", subdirectory: nil) != nil }
+    static func image(_ id: String, _ i: Int) -> UIImage? {
+        guard let u = Bundle.main.url(forResource: "\(id)_\(i)", withExtension: "jpg") else { return nil }
+        return UIImage(contentsOfFile: u.path)
+    }
+}
+
+struct PhotoDemo: View {
+    let id: String
+    var compact = false
+    @State private var playing = true
+    @State private var start = Date()
+    var body: some View {
+        let a = DemoPhotos.image(id, 0), b = DemoPhotos.image(id, 1)
+        TimelineView(.animation(paused: !playing)) { tl in
+            // 0.6 s hold at start · 1.2 s to end · 0.6 s hold · 1.8 s back (controlled lowering)
+            let cycle = 4.2
+            let x = tl.date.timeIntervalSince(start).truncatingRemainder(dividingBy: cycle)
+            let k: Double = x < 0.6 ? 0 : x < 1.8 ? ease((x - 0.6) / 1.2) : x < 2.4 ? 1 : 1 - ease((x - 2.4) / 1.8)
+            ZStack(alignment: .bottomLeading) {
+                Color.black
+                if let a { Image(uiImage: a).resizable().scaledToFit() }
+                if let b { Image(uiImage: b).resizable().scaledToFit().opacity(k) }
+                Text(k < 0.5 ? t("Start") : t("End")).font(.caption.weight(.bold)).padding(.horizontal, 9).padding(.vertical, 5)
+                    .background(.black.opacity(0.55), in: Capsule()).foregroundStyle(.white).padding(10)
+            }
+        }
+        .aspectRatio(compact ? 16 / 10 : 3 / 2, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(alignment: .bottomTrailing) {
+            Button { playing.toggle() } label: {
+                Image(systemName: playing ? "pause.fill" : "play.fill").font(.subheadline.weight(.bold)).frame(width: 40, height: 40)
+                    .background(.ultraThinMaterial, in: Circle()).foregroundStyle(.white)
+            }
+            .buttonStyle(PressStyle()).padding(10).accessibilityLabel(playing ? t("Pause") : t("Play"))
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(t("Photo demonstration: start and end position"))
+    }
+    private func ease(_ v: Double) -> Double { v < 0.5 ? 2 * v * v : 1 - pow(-2 * v + 2, 2) / 2 }
+}
+
 struct ExerciseDemo: View {
+    var exId: String = ""
     let anim: String
     let muscles: [String]
     let yt: String
@@ -87,30 +133,37 @@ struct ExerciseDemo: View {
     @State private var muted = true
     @State private var playing = true
 
+    private var hasPhotos: Bool { !exId.isEmpty && DemoPhotos.has(exId) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Seg(options: [("real", t("Real")), ("animated", t("Animated"))], value: $mode).frame(maxWidth: 220)
+                Seg(options: [("real", t("Photos")), ("animated", t("Animated")), ("video", t("Video"))], value: $mode).frame(maxWidth: 290)
                 Spacer()
                 if mode != store.media {
                     Button(t("Make default")) { store.act("setMedia", mode) }.font(.footnote.weight(.semibold)).foregroundStyle(Pulse.dim)
                 }
             }
-            if mode == "real" && !failed {
+            switch mode {
+            case "video" where !failed:
                 ZStack(alignment: .bottomTrailing) {
                     YouTubePlayer(id: yt, start: start, end: end, muted: $muted, playing: $playing, onFail: { withAnimation { failed = true } })
                         .aspectRatio(compact ? 16 / 10 : 16 / 9, contentMode: .fit)
-                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     HStack(spacing: 8) {
                         circleButton(playing ? "pause.fill" : "play.fill", playing ? t("Pause") : t("Play")) { playing.toggle() }
                         circleButton(muted ? "speaker.slash.fill" : "speaker.wave.2.fill", muted ? t("Sound on") : t("Sound off")) { muted.toggle() }
                     }
                     .padding(10)
                 }
-                if let credit { Text(credit).font(.caption).foregroundStyle(Pulse.dim) }
-            } else {
+                if let credit { Text(credit + " · YouTube").font(.caption).foregroundStyle(Pulse.dim) }
+            case "real" where hasPhotos:
+                PhotoDemo(id: exId, compact: compact)
+                Text(t("Photos: free-exercise-db (public domain)")).font(.caption).foregroundStyle(Pulse.dim2)
+            default:
                 AnimatedDemo(anim: anim, muscles: muscles, compact: compact)
-                if failed && mode == "real" { Text(t("Video unavailable — showing the animated demo instead.")).font(.caption).foregroundStyle(Pulse.warn) }
+                if failed && mode == "video" { Text(t("Video unavailable — showing the animated demo instead.")).font(.caption).foregroundStyle(Pulse.warn) }
+                else if mode == "real" && !hasPhotos { Text(t("No photos for this move yet — showing the animation.")).font(.caption).foregroundStyle(Pulse.dim) }
             }
         }
         .onAppear { mode = store.media }
