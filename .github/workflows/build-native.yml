@@ -60,12 +60,12 @@ jobs:
           xcodebuild -project Forma.xcodeproj -scheme Forma -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee xcodebuild.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/Build/Products/Release-iphoneos/Forma.app
+          grep -q "BUILD SUCCEEDED" xcodebuild.log
 
       - name: Errors (if the build failed)
         if: failure()
         working-directory: ios
-        run: grep -E "error:" -A3 xcodebuild.log | head -200 || true
+        run: grep -E "error:" -A3 xcodebuild.log | sort -u | head -300 || true
 
       - name: Package IPA (entitlements kept for AltStore / SideStore / Sideloadly)
         working-directory: ios
@@ -88,8 +88,8 @@ jobs:
           set -o pipefail
           xcodebuild -project Forma.xcodeproj -scheme Forma -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath simbuild \
-            CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          test -d simbuild/Build/Products/Debug-iphonesimulator/Forma.app
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee simbuild.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" simbuild.log
 
       - name: Screenshots
         working-directory: ios

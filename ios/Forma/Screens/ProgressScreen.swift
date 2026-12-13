@@ -19,7 +19,7 @@ struct ProgressScreen: View {
                         switch tab {
                         case "strength": strength(vm)
                         case "history": history(vm)
-                        default: body(vm)
+                        default: bodyTab(vm)
                         }
                     } else { ProgressView().frame(maxWidth: .infinity, minHeight: 300) }
                 }
@@ -35,7 +35,7 @@ struct ProgressScreen: View {
         .sheet(item: $exercise) { ExerciseScreen(route: $0) }
     }
 
-    @ViewBuilder private func body(_ vm: ProgressVM) -> some View {
+    @ViewBuilder private func bodyTab(_ vm: ProgressVM) -> some View {
         Card {
             HStack { Text(t("Body weight")).font(.headline); Spacer(); Button(t("Log weight")) { weightSheet = true }.buttonStyle(.smallSecondary) }
             HStack {
@@ -115,7 +115,10 @@ struct MeasureSheet: View {
     let last: ProgressVM.LastMeasure?
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @State private var chest = 90.0, arm = 28.0, waist = 75.0, thigh = 48.0
+    @State private var chest = 90.0
+    @State private var arm = 28.0
+    @State private var waist = 75.0
+    @State private var thigh = 48.0
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(t("Measurements (cm)")).font(Typo.title(24)).displayCase()

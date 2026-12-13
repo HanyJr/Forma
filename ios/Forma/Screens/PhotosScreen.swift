@@ -14,6 +14,7 @@ struct PhotosScreen: View {
     @State private var bId: String?
     @State private var split = 0.5
     @State private var deleting: PhotosVM.PhotoSet?
+    @State private var shareImage: UIImage?
 
     var body: some View {
         Group {
@@ -67,13 +68,13 @@ struct PhotosScreen: View {
                         Spacer()
                         Menu { ForEach(vm.sets) { s in Button(s.dateText) { bId = s.id } } } label: { pickLabel(t("After"), b.short) }
                     }
-                    if let ia = shot(a, pose).flatMap({ PhotoStore.image(id: $0, thumb: false) }), let ib = shot(b, pose).flatMap({ PhotoStore.image(id: $0, thumb: false) }) {
-                        let img = SideBySide.render(ia, ib, a.dateText, b.dateText, weightA: a.weight, weightB: b.weight)
+                    if let img = shareImage {
                         ShareLink(item: Image(uiImage: img), preview: SharePreview(t("My progress"), image: Image(uiImage: img))) {
                             Label(t("Share side by side"), systemImage: "square.and.arrow.up")
                         }.buttonStyle(.secondary).frame(maxWidth: .infinity)
                     }
                 }
+                Color.clear.frame(height: 0).task(id: "\(aId ?? "")-\(bId ?? "")-\(pose)-\(vm.sets.count)") { renderShare(vm) }
                 if !vm.sets.isEmpty { SectionTitle(t("Timeline")) }
                 ForEach(vm.sets.reversed()) { s in
                     Card(padding: 12) {
@@ -111,6 +112,11 @@ struct PhotosScreen: View {
         } else { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
     }
 
+    private func renderShare(_ vm: PhotosVM) {
+        guard let a = vm.sets.first(where: { $0.id == aId }), let b = vm.sets.first(where: { $0.id == bId }),
+              let ia = shot(a, pose).flatMap({ PhotoStore.image(id: $0, thumb: false) }), let ib = shot(b, pose).flatMap({ PhotoStore.image(id: $0, thumb: false) }) else { shareImage = nil; return }
+        shareImage = SideBySide.render(ia, ib, a.dateText, b.dateText, weightA: a.weight, weightB: b.weight)
+    }
     private func shot(_ s: PhotosVM.PhotoSet, _ p: String) -> String? { p == "front" ? s.shots.front : p == "side" ? s.shots.side : s.shots.back }
     private func pickLabel(_ k: String, _ v: String) -> some View {
         HStack(spacing: 4) { Text(k).foregroundStyle(Pulse.dim); Text(v).fontWeight(.semibold); Image(systemName: "chevron.up.chevron.down").font(.caption) }
@@ -160,6 +166,7 @@ struct CompareSlider: View {
     }
 }
 
+@MainActor
 enum SideBySide {
     static func render(_ a: UIImage, _ b: UIImage, _ la: String, _ lb: String, weightA: Double?, weightB: Double?) -> UIImage {
         let h: CGFloat = 1200, pad: CGFloat = 24, band: CGFloat = 90

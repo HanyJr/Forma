@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 struct SettingsScreen: View {
     @Environment(AppStore.self) private var store
-    @Environment(Updater.self) private var updater
+    @State private var updater = Updater.shared
     @Environment(\.dismiss) private var dismiss
     @State private var vm: SettingsVM?
     @State private var edit: String?          // nil, "all", "health"

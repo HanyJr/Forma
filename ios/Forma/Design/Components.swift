@@ -338,7 +338,7 @@ struct ToastHost: View {
 }
 
 extension Double {
-    var kgText: String { self == 0 ? t("Bodyweight") : (truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(self)) kg" : String(format: "%.1f kg", self)) }
+    @MainActor var kgText: String { self == 0 ? t("Bodyweight") : (truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(self)) kg" : String(format: "%.1f kg", self)) }
     var clean: String { truncatingRemainder(dividingBy: 1) == 0 ? String(Int(self)) : String(format: "%.1f", self) }
 }
 
