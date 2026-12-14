@@ -48,7 +48,12 @@ jobs:
       - name: Generate Xcode project
         working-directory: ios
         run: |
-          brew install xcodegen ldid
+          # prebuilt binaries (brew builds from source on Intel runners, which takes 30+ min)
+          curl -fsSL -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q /tmp/xg.zip -d /tmp/xg && sudo cp -R /tmp/xg/xcodegen/bin/xcodegen /usr/local/bin/ && sudo mkdir -p /usr/local/share/xcodegen && sudo cp -R /tmp/xg/xcodegen/share/xcodegen/* /usr/local/share/xcodegen/ || brew install xcodegen
+          ARCH=$(uname -m); [ "$ARCH" = "x86_64" ] && LA=x86_64 || LA=arm64
+          curl -fsSL -o /tmp/ldid "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_macosx_${LA}" && chmod +x /tmp/ldid && sudo mv /tmp/ldid /usr/local/bin/ldid || brew install ldid
+          xcodegen --version; ldid 2>&1 | head -1 || true
           sed -i '' "s/MARKETING_VERSION: \".*\"/MARKETING_VERSION: \"${{ steps.ver.outputs.version }}\"/" project.yml
           sed -i '' "s/CURRENT_PROJECT_VERSION: \".*\"/CURRENT_PROJECT_VERSION: \"${{ github.run_number }}\"/" project.yml
           xcodegen generate
