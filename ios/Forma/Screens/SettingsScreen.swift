@@ -97,7 +97,7 @@ struct SettingsScreen: View {
                     .padding(16)
                 } else { ProgressView().frame(maxWidth: .infinity, minHeight: 300) }
             }
-            .background(Pulse.bg)
+            .background { Aurora() }
             .navigationTitle(t("Settings")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done")) { dismiss() }.fontWeight(.bold) } }
         }

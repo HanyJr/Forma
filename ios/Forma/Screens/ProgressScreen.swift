@@ -25,7 +25,7 @@ struct ProgressScreen: View {
                 }
                 .padding(.horizontal, 16).padding(.bottom, 24)
             }
-            .background(Pulse.bg)
+            .background { Aurora() }
             .toolbar(.hidden, for: .navigationBar)
         }
         .task(id: store.rev) { vm = await Core.shared.vm("progress") }

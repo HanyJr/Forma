@@ -55,20 +55,17 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            Pulse.bg.ignoresSafeArea()
+            Aurora()
             if store.hasProfile {
                 TabView(selection: $tab) {
                     TodayScreen(openWorkout: { showWorkout = true }, openSettings: { showSettings = true }, goTab: { tab = $0 })
-                        .tabItem { Label(t("Today"), systemImage: "figure.strengthtraining.traditional") }.tag(Tab.today)
-                    PlanScreen()
-                        .tabItem { Label(t("Plan"), systemImage: "calendar") }.tag(Tab.plan)
-                    NutritionScreen()
-                        .tabItem { Label(t("Food"), systemImage: "fork.knife") }.tag(Tab.food)
-                    ProgressScreen()
-                        .tabItem { Label(t("Progress"), systemImage: "chart.line.uptrend.xyaxis") }.tag(Tab.progress)
-                    CoachScreen()
-                        .tabItem { Label(t("Coach"), systemImage: "bubble.left.and.text.bubble.right.fill") }.tag(Tab.coach)
+                        .tabChrome().tag(Tab.today)
+                    PlanScreen().tabChrome().tag(Tab.plan)
+                    NutritionScreen().tabChrome().tag(Tab.food)
+                    ProgressScreen().tabChrome().tag(Tab.progress)
+                    CoachScreen().tabChrome().tag(Tab.coach)
                 }
+                .overlay(alignment: .bottom) { GlassTabBar(tab: $tab).padding(.horizontal, 18).padding(.bottom, 4) }
                 .fullScreenCover(isPresented: $showWorkout) {
                     WorkoutScreen(onClose: { showWorkout = false }, onSaved: { s in showWorkout = false; summary = s })
                         .environment(store)
@@ -109,4 +106,49 @@ struct SummaryRoute: Identifiable, Hashable {
     let id: String
     let changes: String   // JSON from finishWorkout
     let joints: [String]
+}
+
+private extension View {
+    /// Hide the system tab bar (Forma draws its own glass bar) and keep content clear of it.
+    func tabChrome() -> some View { toolbar(.hidden, for: .tabBar).safeAreaPadding(.bottom, 74) }
+}
+
+/// Floating glass tab bar: the selected tab grows into a labelled pill.
+struct GlassTabBar: View {
+    @Binding var tab: RootView.Tab
+    @Namespace private var ns
+    private let items: [(RootView.Tab, String, String)] = [
+        (.today, "Today", "house.fill"), (.plan, "Plan", "calendar"), (.food, "Food", "fork.knife"),
+        (.progress, "Progress", "chart.line.uptrend.xyaxis"), (.coach, "Coach", "bubble.left.and.text.bubble.right.fill"),
+    ]
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(items, id: \.0) { item in
+                let on = tab == item.0
+                Button {
+                    guard !on else { return }
+                    Native.haptic("light")
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { tab = item.0 }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: item.2).font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(on ? Pulse.primaryIcon : Pulse.dim)
+                            .symbolEffect(.bounce, value: on)
+                        if on { Text(t(item.1)).font(.subheadline.weight(.heavy)).lineLimit(1).fixedSize().transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .leading))) }
+                    }
+                    .foregroundStyle(on ? Pulse.primaryFg : Pulse.dim)
+                    .frame(maxWidth: on ? nil : .infinity).frame(height: 48)
+                    .padding(.horizontal, on ? 16 : 0)
+                    .background { if on { Capsule().fill(Pulse.primaryBg).matchedGeometryEffect(id: "tab", in: ns) } }
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(t(item.1))
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(6)
+        .background { GlassSurface(radius: 30) }
+        .frame(maxWidth: 440)
+    }
 }

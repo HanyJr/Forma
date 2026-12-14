@@ -44,7 +44,7 @@ struct CoachScreen: View {
                 }
                 composer
             }
-            .background(Pulse.bg)
+            .background { Aurora() }
             .toolbar(.hidden, for: .navigationBar)
         }
         .task(id: store.rev) { let n: CoachVM? = await Core.shared.vm("coach"); withAnimation(Pulse.spring) { vm = n } }

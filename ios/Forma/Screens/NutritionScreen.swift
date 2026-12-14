@@ -27,7 +27,7 @@ struct NutritionScreen: View {
                     .padding(.horizontal, 16).padding(.bottom, 24)
                 } else { ProgressView().frame(maxWidth: .infinity, minHeight: 300) }
             }
-            .background(Pulse.bg)
+            .background { Aurora() }
             .toolbar(.hidden, for: .navigationBar)
         }
         .task(id: store.rev) { vm = await Core.shared.vm("nutrition"); if day == nil { day = vm?.todayIndex } }
@@ -180,7 +180,7 @@ struct FoodSheet: View {
                     }.padding(16)
                 } else { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
             }
-            .background(Pulse.bg)
+            .background { Aurora() }
             .navigationTitle(vm?.name ?? "")
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -239,7 +239,7 @@ struct ShakeSheet: View {
                     } else { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
                 }.padding(16)
             }
-            .background(Pulse.bg)
+            .background { Aurora() }
             .navigationTitle(t("Your post-gym shake")).navigationBarTitleDisplayMode(.inline)
         }
         .task {

@@ -1,29 +1,40 @@
 import SwiftUI
 import UIKit
 
-/// Pulse design system: dark-first, orange energy accent, condensed athletic display type.
-/// Forma design tokens — "Signal": graphite surfaces, one volt accent, Apple system type.
+/// Forma design tokens — "Daylight Glass": frosted glass cards over soft colour glows,
+/// graphite + volt, huge tight numbers. Light and dark ("Night Glass") follow the system.
 /// (The enum keeps its old name so every screen picks the new system up from one place.)
 enum Pulse {
     static func dyn(_ light: UInt32, _ dark: UInt32, _ la: CGFloat = 1, _ da: CGFloat = 1) -> Color {
         Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark, alpha: da) : UIColor(hex: light, alpha: la) })
     }
     // Surfaces
-    static let bg = dyn(0xF3F3EF, 0x0B0C0A)
-    static let card = dyn(0xFFFFFF, 0x161715)
-    static let card2 = dyn(0xE8E8E3, 0x23241F)
-    static let fill = dyn(0x0B0C0A, 0xFFFFFF, 0.055, 0.075)
-    static let line = dyn(0x0B0C0A, 0xFFFFFF, 0.09, 0.09)
+    static let bg = dyn(0xEEF0EA, 0x0B0C0A)
+    /// Glass tint laid over a blur material
+    static let glass = dyn(0xFFFFFF, 0x20221D, 0.55, 0.55)
+    static let glassEdge = dyn(0xFFFFFF, 0xFFFFFF, 0.85, 0.09)
+    static let card = dyn(0xFFFFFF, 0x1A1C18, 0.72, 0.85)
+    static let card2 = dyn(0x0E100C, 0xFFFFFF, 0.06, 0.08)
+    static let fill = dyn(0x0E100C, 0xFFFFFF, 0.06, 0.08)
+    static let line = dyn(0x0E100C, 0xFFFFFF, 0.08, 0.09)
     // Text
-    static let text = dyn(0x0B0C0A, 0xF3F4EF)
-    static let dim = dyn(0x5B5D56, 0x9B9D95)
-    static let dim2 = dyn(0x84867E, 0x6E7069)
+    static let text = dyn(0x0E100C, 0xF2F4EE)
+    static let dim = dyn(0x55594F, 0x9EA396)
+    static let dim2 = dyn(0x7C8076, 0x6E7366)
     // Brand accent: volt. Always carries graphite text (15:1 contrast).
     static let accent = Color(UIColor(hex: 0xC8F135))
     static let accentInk = Color(UIColor(hex: 0x0B0C0A))
     /// Accent used as text/lines on surfaces (darker olive in light mode for contrast).
     static let accentText = dyn(0x4A6600, 0xC8F135)
     static let accentSoft = dyn(0x4A6600, 0xC8F135, 0.10, 0.13)
+    /// Primary action: graphite pill with volt icon in light, volt pill in dark
+    static let primaryBg = dyn(0x111210, 0xC8F135)
+    static let primaryFg = dyn(0xF4F6EF, 0x0B0C0A)
+    static let primaryIcon = dyn(0xC8F135, 0x0B0C0A)
+    // Aurora glows behind the glass
+    static let auroraLime = dyn(0xD9F99D, 0xC8F135, 1, 0.26)
+    static let auroraSky = dyn(0xBAE6FD, 0x38BDF8, 1, 0.20)
+    static let auroraLilac = dyn(0xE9D5FF, 0xA855F7, 1, 0.18)
     // Hero surface: a graphite panel in both themes (the one "lit" object on a screen)
     static let hero = dyn(0x141512, 0x1C1E19)
     static let heroText = Color(UIColor(hex: 0xF3F4EF))
@@ -35,7 +46,7 @@ enum Pulse {
     static let bad = dyn(0xDC2626, 0xFF5A52)
     static let teal = dyn(0x0F766E, 0x2DD4BF)
 
-    static let radius: CGFloat = 20
+    static let radius: CGFloat = 26
     static let spring = Animation.spring(response: 0.38, dampingFraction: 0.86)
     static let snappy = Animation.spring(response: 0.28, dampingFraction: 0.9)
 }
@@ -50,13 +61,13 @@ extension UIColor {
 /// Display text is bold capitals; numbers use tabular digits.
 enum Typo {
     @MainActor static var arabic: Bool { L10n.store?.isArabic ?? false }
-    @MainActor static func display(_ size: CGFloat) -> Font { .system(size: (size * 0.74).rounded(), weight: .bold) }
-    @MainActor static func title(_ size: CGFloat = 22) -> Font { .system(size: (size * 0.86).rounded(), weight: .bold) }
-    static func number(_ size: CGFloat) -> Font { .system(size: (size * 0.82).rounded(), weight: .bold).monospacedDigit() }
+    @MainActor static func display(_ size: CGFloat) -> Font { .system(size: (size * 0.82).rounded(), weight: .black) }
+    @MainActor static func title(_ size: CGFloat = 22) -> Font { .system(size: (size * 0.88).rounded(), weight: .heavy) }
+    static func number(_ size: CGFloat) -> Font { .system(size: (size * 0.86).rounded(), weight: .heavy).monospacedDigit() }
     static func numberSemi(_ size: CGFloat) -> Font { .system(size: (size * 0.86).rounded(), weight: .semibold).monospacedDigit() }
 }
 
 extension View {
-    /// Display text: bold system grotesk in capitals with a little air (the "Ember" type Ian picked). Arabic has no case.
-    @MainActor func displayCase() -> some View { textCase(Typo.arabic ? nil : .uppercase).tracking(Typo.arabic ? 0 : 0.3) }
+    /// Display text: heavy, tight, sentence case (Daylight Glass). Arabic keeps normal spacing.
+    @MainActor func displayCase() -> some View { tracking(Typo.arabic ? 0 : -0.6) }
 }

@@ -44,6 +44,20 @@ struct TodayVM: Decodable {
     let session: Session?; let week: Week; let protein: Int; let kcal: Int; let carbs: Int; let fat: Int
     let weight: Weight; let nutritionCheck: String?; let checks: Checks; let notes: [NoteVM]; let posture: Bool; let photos: Photos
     let review: [String]; let proposals: [ProposalVM]; let readinessAsked: Bool
+    let skip: SkipVM; let easyNext: String?
+}
+
+struct SkipVM: Decodable {
+    struct Done: Decodable { let reason: String; let note: String?; let text: String; let reasonId: String }
+    struct Reason: Decodable, Hashable, Identifiable { let id: String; let label: String; let icon: String }
+    let done: Done?; let session: String; let dateText: String; let reasons: [Reason]
+    let moveTitle: String; let moveSub: String; let dropTitle: String; let dropSub: String; let tomorrowLabel: String
+    let sickNote: String; let painNote: String
+}
+
+struct TrainingDaysVM: Decodable {
+    struct Day: Decodable, Hashable, Identifiable { let id: Int; let short: String; let long: String; let on: Bool; let thisWeek: Bool }
+    let week: [Day]; let count: Int; let summary: String; let pattern: String; let overridden: Bool; let overrideText: String?
 }
 
 struct WorkoutVM: Decodable {
@@ -81,6 +95,7 @@ struct PlanVM: Decodable {
     let split: String; let splitId: String; let sub: String; let weekLabel: String; let rec: Rec; let splitPref: String
     let splits: [IdLabel]; let pplNote: String?; let days: [DayVM]; let sessions: [IdLabel]; let selected: String
     let session: Session; let volume: [Volume]; let volumeNote: String; let started: String
+    let trainingDays: TrainingDaysVM
 }
 
 struct BodyMapVM: Decodable {

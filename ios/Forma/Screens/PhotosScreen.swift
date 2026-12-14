@@ -20,7 +20,7 @@ struct PhotosScreen: View {
         Group {
             if embedded { content } else {
                 ScrollView { content.padding(16) }
-                    .background(Pulse.bg)
+                    .background { Aurora() }
                     .navigationTitle(t("Progress photos")).navigationBarTitleDisplayMode(.inline)
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done")) { dismiss() }.fontWeight(.bold) } }
             }
@@ -234,7 +234,7 @@ struct CaptureSheet: View {
                     }
                 }.padding(16)
             }
-            .background(Pulse.bg)
+            .background { Aurora() }
             .navigationTitle(existing == nil ? t("New photos") : t("Edit photos")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(t("Cancel")) { cancel() } }

@@ -49,7 +49,7 @@ struct OnboardingScreen: View {
             .padding(.horizontal, 20).padding(.vertical, 12)
             .background(.bar)
         }
-        .background(Pulse.bg)
+        .background { Aurora() }
         .task {
             let v: OnboardingVM? = await Core.shared.vm("onboarding")
             vm = v; p = v?.profile
@@ -100,8 +100,11 @@ struct OnboardingScreen: View {
                         Seg(options: [("en", "English"), ("ar", "عربي")], value: Binding(get: { store.lang }, set: { store.act("setLang", $0) })).frame(width: 190)
                     }
                     VStack(spacing: 10) {
-                        Image("BrandMark").resizable().scaledToFit().frame(width: 64, height: 64).foregroundStyle(Pulse.accentText)
-                        Text("FORMA").font(.system(size: 38, weight: .heavy)).tracking(3).environment(\.layoutDirection, .leftToRight)
+                        HStack(spacing: 14) {
+                            Image("BrandMark").resizable().scaledToFit().frame(width: 66, height: 44).foregroundStyle(Pulse.accentText)
+                            Image("Wordmark").resizable().scaledToFit().frame(height: 34).foregroundStyle(Pulse.text)
+                        }
+                        .environment(\.layoutDirection, .leftToRight).accessibilityElement().accessibilityLabel("Forma")
                         Text(t("Your free personal trainer")).font(.subheadline).foregroundStyle(Pulse.dim)
                     }.frame(maxWidth: .infinity).padding(.vertical, 8)
                 }

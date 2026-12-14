@@ -49,7 +49,9 @@ export interface SetLog { weight: number; reps: number; rir?: number; done: bool
 export interface ExerciseLog { exerciseId: string; slot: string; sets: SetLog[]; pain?: boolean; tooHeavy?: boolean; note?: string; target: { sets: number; repLo: number; repHi: number; rir: number; weight: number; rest: number } }
 /** Post-workout check-in for one muscle (RP-style). pump 1 low–3 great; sore 1 never sore … 4 still sore; work 1 easy … 4 too much. */
 export interface MuscleCheck { group: Group; pump?: 1 | 2 | 3; sore?: 1 | 2 | 3 | 4; work?: 1 | 2 | 3 | 4 }
-export interface WorkoutLog { checks?: MuscleCheck[]; warmupDone?: boolean; cooldownDone?: boolean; id: string; date: string; sessionType: SessionType; seq: number; week: number; startedAt: number; finishedAt?: number; exercises: ExerciseLog[]; deload: boolean; skipped?: boolean; rating?: number }
+export type SkipReason = 'sick' | 'pain' | 'busy' | 'travel' | 'tired' | 'other' | 'moved';
+
+export interface WorkoutLog { checks?: MuscleCheck[]; warmupDone?: boolean; cooldownDone?: boolean; id: string; date: string; sessionType: SessionType; seq: number; week: number; startedAt: number; finishedAt?: number; exercises: ExerciseLog[]; deload: boolean; skipped?: boolean; skipReason?: SkipReason; skipNote?: string; skipMode?: 'move' | 'drop'; rating?: number }
 
 export interface WeightEntry { date: string; kg: number }
 export interface MeasureEntry { date: string; waist?: number; chest?: number; arm?: number; thigh?: number; bodyFat?: number }
@@ -112,4 +114,6 @@ export interface AppState {
   /** Joint pain reported after workouts */
   joints?: { date: string; joint: Limitation }[];
   weekOverride?: { weekStart: string; days: number[] };
+  /** After a sick/pain skip: the first session back is lighter */
+  easyNext?: { reason: SkipReason; from: string };
 }

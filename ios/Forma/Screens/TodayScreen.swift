@@ -12,17 +12,21 @@ struct TodayScreen: View {
     @State private var exercise: ExerciseRoute?
     @State private var notesOpen = false
     @State private var photos = false
-    @State private var confirmSkip = false
+    @State private var skipSheet = false
+    @State private var showAll = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 if let vm {
-                    LazyVStack(alignment: .leading, spacing: 12) {
-                        header(vm)
+                    LazyVStack(alignment: .leading, spacing: 16) {
+                        header(vm).rise(0)
                         hero(vm)
-                        tiles(vm)
-                        week(vm)
+                        if let e = vm.easyNext, vm.mode != "skipped" {
+                            Card(style: .outlined) { Label(e, systemImage: "heart.text.square.fill").font(.subheadline.weight(.semibold)) }.rise(4)
+                        }
+                        week(vm).rise(5)
+                        tiles(vm).rise(6)
                         ForEach(vm.notes.filter { $0.id == "clear" }) { n in
                             Card(style: .warn) {
                                 Text(n.title).font(Typo.title(20)).displayCase()
@@ -43,7 +47,7 @@ struct TodayScreen: View {
                 }
             }
             .scrollIndicators(.hidden)
-            .background(Pulse.bg)
+            .background { Aurora() }
             .toolbar(.hidden, for: .navigationBar)
         }
         .task(id: store.rev) { vm = await Core.shared.vm("today") }
@@ -63,8 +67,8 @@ struct TodayScreen: View {
         .onAppear { if Launch.screen == "exercise" { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { exercise = ExerciseRoute(id: "bench-press") } } }
         .sheet(item: $exercise) { e in ExerciseScreen(route: e) }
         .sheet(isPresented: $photos) { NavigationStack { PhotosScreen() } }
-        .confirmationDialog(t("Skip this session? The plan moves to the next one."), isPresented: $confirmSkip, titleVisibility: .visible) {
-            Button(t("Skip"), role: .destructive) { store.act("skipNext") }
+        .sheet(isPresented: $skipSheet) {
+            if let vm { SkipSheet(vm: vm.skip).presentationDetents([.large]).presentationCornerRadius(34) }
         }
     }
 
@@ -72,25 +76,19 @@ struct TodayScreen: View {
 
     private func header(_ vm: TodayVM) -> some View {
         HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Eyebrow(vm.eyebrow)
-                Text(vm.greeting).font(Typo.display(34)).displayCase().lineLimit(2).minimumScaleFactor(0.7)
-            }
+            Text(vm.eyebrow).font(.footnote.weight(.bold)).textCase(.uppercase).tracking(0.6).foregroundStyle(Pulse.dim).lineLimit(1)
             Spacer(minLength: 8)
             if vm.streak > 0 {
-                HStack(spacing: 4) {
-                    Image(systemName: "flame.fill").foregroundStyle(Pulse.accentText)
-                    Text("\(vm.streak)").font(Typo.number(20))
-                }
-                .padding(.horizontal, 12).frame(height: 40).controlGlass(in: Capsule())
-                .accessibilityElement(children: .combine).accessibilityLabel(t("{n} workout streak", ["n": vm.streak]))
+                GlassPill { Image(systemName: "flame.fill").foregroundStyle(.orange); Text("\(vm.streak)").monospacedDigit() }
+                    .accessibilityElement(children: .combine).accessibilityLabel(t("{n} workout streak", ["n": vm.streak]))
             }
             Button(action: openSettings) {
-                Image(systemName: "gearshape.fill").font(.title3).frame(width: 44, height: 44).controlGlass(in: Circle())
+                Image("BrandMark").resizable().scaledToFit().frame(width: 20, height: 14).foregroundStyle(Pulse.accentText)
+                    .frame(width: 44, height: 44).background { GlassSurface(radius: 22) }
             }
-            .buttonStyle(PressStyle()).foregroundStyle(Pulse.text).accessibilityLabel(t("Settings"))
+            .buttonStyle(PressStyle()).accessibilityLabel(t("Settings"))
         }
-        .padding(.top, 8)
+        .padding(.top, 6)
     }
 
     @ViewBuilder private func hero(_ vm: TodayVM) -> some View {
@@ -99,55 +97,129 @@ struct TodayScreen: View {
             Button(action: openWorkout) {
                 Card(style: .hero) {
                     Eyebrow(t("In progress")).foregroundStyle(Pulse.accent)
-                    Text(vm.activeTitle ?? "").font(Typo.display(44)).displayCase().padding(.top, 2)
-                    Label(t("Continue workout"), systemImage: "play.fill").frame(maxWidth: .infinity).font(.body.weight(.bold))
-                        .frame(minHeight: 52).background(Pulse.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).foregroundStyle(Pulse.accentInk).padding(.top, 16)
+                    Text(vm.activeTitle ?? "").font(Typo.display(48)).displayCase().padding(.top, 2)
+                    Label(t("Continue workout"), systemImage: "play.fill").frame(maxWidth: .infinity).font(.body.weight(.heavy))
+                        .frame(minHeight: 56).background(Pulse.accent, in: Capsule()).foregroundStyle(Pulse.accentInk).padding(.top, 16)
                 }
             }
-            .buttonStyle(PressStyle())
+            .buttonStyle(PressStyle()).rise(1)
         case "done":
             Card(style: .hero) {
                 Eyebrow(t("Workout done today ✓")).foregroundStyle(Pulse.accent)
-                Text(t("Nice work")).font(Typo.display(44)).displayCase()
+                Text(t("Nice work")).font(Typo.display(48)).displayCase()
                 Text(t("Great work. Eat your targets, sleep 7–9 hours — that is when the muscle is built.")).font(.subheadline).padding(.top, 6)
                 if let n = vm.nextText { Text(n).font(.footnote).opacity(0.75).padding(.top, 6) }
                 Button(t("Stretch now")) { routine = RoutineRoute(kind: "cooldown") }.buttonStyle(PulseButtonStyle(kind: .onHero, small: true)).padding(.top, 12)
             }
-        case "train", "rest":
-            if let s = vm.session {
-                Card(style: .hero) {
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(s.eyebrow).font(.caption.weight(.bold)).textCase(.uppercase).tracking(0.8).foregroundStyle(Pulse.accent)
-                            Text(s.title).font(Typo.display(48)).displayCase().lineLimit(1).minimumScaleFactor(0.6)
-                            Text(s.focus).font(.subheadline.weight(.semibold))
+            .rise(1)
+        case "skipped":
+            if let d = vm.skip.done {
+                Card {
+                    HStack(spacing: 10) {
+                        Image(systemName: icon(for: d.reasonId)).font(.title3.weight(.semibold)).frame(width: 44, height: 44)
+                            .background(Pulse.accentSoft, in: Circle()).foregroundStyle(Pulse.accentText)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(t("Skipped today")).font(Typo.title(22)).displayCase()
+                            Text(d.reason + (d.note.map { " · " + $0 } ?? "")).font(.subheadline).foregroundStyle(Pulse.dim).lineLimit(2)
                         }
-                        Spacer(minLength: 8)
-                        Ring(value: vm.week.total > 0 ? Double(vm.week.done) / Double(vm.week.total) : 0, label: "\(vm.week.done)/\(vm.week.total)")
-                            .accessibilityLabel(t("{d} of {n} workouts this week", ["d": vm.week.done, "n": vm.week.total]))
                     }
-                    Text(s.weekLabel).font(.footnote).opacity(0.75).padding(.top, 8)
-                    FlowRow(spacing: 6) {
-                        ForEach(s.chips, id: \.self) { c in heroChip(c) }
-                        if s.more > 0 { heroChip("+\(s.more) \(t("more"))") }
-                    }
-                    .padding(.top, 12)
-                    if vm.mode == "train" {
-                        Button { startTapped(vm) } label: { Label(t("Start workout"), systemImage: "play.fill").frame(maxWidth: .infinity) }
-                            .buttonStyle(PulseButtonStyle(kind: .ink)).padding(.top, 16)
-                        HStack(spacing: 8) {
-                            Button(t("Warm-up first (5 min)")) { routine = RoutineRoute(kind: "warmup", type: s.type) }.buttonStyle(PulseButtonStyle(kind: .onHero, small: true)).fullWidth()
-                            Button(t("Skip")) { confirmSkip = true }.buttonStyle(PulseButtonStyle(kind: .onHero, small: true))
-                        }
-                        .padding(.top, 8)
-                    } else {
-                        Text(t("Rest day. Muscles grow while you recover — light walking is great.")).font(.subheadline).padding(.top, 12)
-                        Button(t("Train anyway")) { startTapped(vm) }.buttonStyle(PulseButtonStyle(kind: .onHero, small: true)).padding(.top, 10)
-                    }
+                    Text(d.text).font(.subheadline.weight(.semibold)).padding(.top, 12)
+                    Button(t("Undo")) { Native.haptic("light"); store.act("undoSkip") }.buttonStyle(.smallSecondary).padding(.top, 12)
                 }
+                .rise(1)
             }
+            if let s = vm.session { sessionBlock(vm, s, upcoming: true) }
+        case "train", "rest":
+            if let s = vm.session { sessionBlock(vm, s, upcoming: vm.mode == "rest") }
         default: EmptyView()
         }
+    }
+
+    /// Big title + week ring, info chips, the exercise list and the start row.
+    @ViewBuilder private func sessionBlock(_ vm: TodayVM, _ s: TodayVM.Session, upcoming: Bool) -> some View {
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(upcoming ? t("Next up") : vm.greeting).font(.subheadline.weight(.semibold)).foregroundStyle(Pulse.dim).lineLimit(1)
+                Text(s.title).font(Typo.display(72)).displayCase().lineLimit(2).minimumScaleFactor(0.55).fixedSize(horizontal: false, vertical: true)
+                Text(s.focus).font(.subheadline.weight(.semibold)).foregroundStyle(Pulse.dim)
+            }
+            Spacer(minLength: 0)
+            Ring(value: vm.week.total > 0 ? Double(vm.week.done) / Double(vm.week.total) : 0, size: 112, line: 13, color: Pulse.text,
+                 label: "\(vm.week.done)/\(vm.week.total)", sub: t("this week"))
+                .accessibilityLabel(t("{d} of {n} workouts this week", ["d": vm.week.done, "n": vm.week.total]))
+        }
+        .rise(1)
+        FlowRow(spacing: 8) {
+            GlassPill { Image(systemName: "clock"); Text("\(s.minutes) \(t("min"))") }
+            GlassPill { Image(systemName: "dumbbell.fill"); Text(t("{n} exercises", ["n": s.exercises.count])) }
+            let ups = s.changes.filter(\.up).count
+            if ups > 0 {
+                HStack(spacing: 6) { Image(systemName: "bolt.fill"); Text(t("{n} weight ups", ["n": ups])) }
+                    .font(.subheadline.weight(.heavy)).padding(.horizontal, 12).frame(minHeight: 36)
+                    .background(Pulse.accent, in: Capsule()).foregroundStyle(Pulse.accentInk)
+            }
+        }
+        .rise(2)
+        VStack(spacing: 0) {
+            let list = showAll ? s.exercises : Array(s.exercises.prefix(4))
+            ForEach(Array(list.enumerated()), id: \.element.id) { i, e in
+                Button { exercise = ExerciseRoute(id: e.ex.id, type: s.type, slot: String(e.slot.split(separator: ".").last ?? "")) } label: {
+                    HStack(spacing: 12) {
+                        ExThumb(id: e.ex.id, anim: e.ex.anim)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(e.ex.name).font(.subheadline.weight(.bold)).foregroundStyle(Pulse.text).lineLimit(1).environment(\.layoutDirection, .leftToRight)
+                            Text("\(e.sets) × \(e.repLo)–\(e.repHi)\(e.timed ? "s" : "")").font(.footnote).foregroundStyle(Pulse.dim).environment(\.layoutDirection, .leftToRight)
+                        }
+                        Spacer(minLength: 6)
+                        if e.status == "increase" { Image(systemName: "arrow.up").font(.caption.weight(.heavy)).foregroundStyle(Pulse.accentText) }
+                        Text(e.weight > 0 ? e.weightText : t("Body")).font(Typo.number(17)).foregroundStyle(Pulse.text).environment(\.layoutDirection, .leftToRight)
+                    }
+                    .padding(.vertical, 8).padding(.horizontal, 10).contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle())
+                .transition(.opacity.combined(with: .move(edge: .top)))
+                if i < list.count - 1 { Divider().overlay(Pulse.line).padding(.leading, 72) }
+            }
+            if s.exercises.count > 4 {
+                Button { withAnimation(Pulse.spring) { showAll.toggle() } } label: {
+                    HStack {
+                        Text(showAll ? t("Show less") : t("+ {n} more", ["n": s.exercises.count - 4]))
+                        Spacer()
+                        Image(systemName: "chevron.down").rotationEffect(.degrees(showAll ? 180 : 0))
+                    }
+                    .font(.footnote.weight(.bold)).foregroundStyle(Pulse.dim).padding(.horizontal, 12).frame(minHeight: 40).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+        }
+        .padding(6)
+        .background { GlassSurface() }
+        .rise(3)
+        if !upcoming {
+            HStack(spacing: 10) {
+                ShineButton(title: t("Start workout")) { startTapped(vm) }
+                Menu {
+                    Button { routine = RoutineRoute(kind: "warmup", type: s.type) } label: { Label(t("Warm-up first (5 min)"), systemImage: "figure.cooldown") }
+                    Button { Native.haptic("light"); store.act("moveToTomorrow"); Toast.shared.show(t("Moved")) } label: { Label(vm.skip.tomorrowLabel, systemImage: "arrow.right.circle") }
+                    Button(role: .destructive) { skipSheet = true } label: { Label(t("Skip today…"), systemImage: "forward.end") }
+                } label: {
+                    Image(systemName: "ellipsis").font(.title3.weight(.bold)).foregroundStyle(Pulse.text)
+                        .frame(width: 58, height: 58).background { GlassSurface(radius: 29) }
+                }
+                .accessibilityLabel(t("More: warm-up, move or skip"))
+            }
+            .rise(4)
+        } else if vm.mode == "rest" {
+            HStack(spacing: 10) {
+                Text(t("Rest day. Muscles grow while you recover — light walking is great.")).font(.footnote).foregroundStyle(Pulse.dim)
+                Spacer(minLength: 4)
+                Button(t("Train anyway")) { startTapped(vm) }.buttonStyle(.smallSecondary)
+            }
+            .rise(4)
+        }
+    }
+
+    private func icon(for reason: String) -> String {
+        switch reason { case "sick": "thermometer.medium"; case "pain": "bandage"; case "busy": "briefcase"; case "travel": "airplane"; case "tired": "battery.25percent"; case "moved": "arrow.right.circle"; default: "ellipsis.circle" }
     }
 
     private func startTapped(_ vm: TodayVM) {
@@ -195,14 +267,16 @@ struct TodayScreen: View {
     }
 
     private func week(_ vm: TodayVM) -> some View {
-        Card {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(t("This week")).font(Typo.title(22)).displayCase()
+                Text(t("This week")).font(Typo.title(20)).displayCase()
                 Spacer()
-                Text(t("{d} of {n} done", ["d": vm.week.done, "n": vm.week.total])).font(.footnote).foregroundStyle(Pulse.dim)
+                Text(t("{d} of {n} done", ["d": vm.week.done, "n": vm.week.total])).font(.footnote.weight(.semibold)).foregroundStyle(Pulse.dim)
             }
-            WeekStrip(days: vm.week.days).padding(.top, 12)
+            WeekStrip(days: vm.week.days)
         }
+        .padding(16)
+        .background { GlassSurface() }
     }
 
     private var postureCard: some View {
@@ -372,23 +446,55 @@ struct WeekStrip: View {
     let days: [DayVM]
     var onTap: ((DayVM) -> Void)? = nil
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 2) {
             ForEach(days) { d in
-                VStack(spacing: 3) {
-                    Text(d.dow).font(.caption2.weight(.semibold)).opacity(0.75)
-                    Text("\(d.day)").font(Typo.number(19))
-                    Text(d.tag).font(.system(size: 9, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                VStack(spacing: 6) {
+                    ZStack {
+                        if d.done {
+                            Circle().fill(Pulse.accent)
+                            Image(systemName: "checkmark").font(.system(size: 13, weight: .black)).foregroundStyle(Pulse.accentInk)
+                        } else if d.skipped {
+                            Circle().fill(Pulse.fill)
+                            Image(systemName: "forward.end.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(Pulse.dim)
+                        } else if d.isToday {
+                            Circle().strokeBorder(Pulse.accentText, lineWidth: 2.5)
+                            Circle().fill(Pulse.accentText).frame(width: 10, height: 10)
+                        } else if d.train {
+                            Circle().strokeBorder(Pulse.line, lineWidth: 1.5)
+                            Text("\(d.day)").font(.caption.weight(.bold)).foregroundStyle(Pulse.text)
+                        } else {
+                            Circle().fill(Pulse.fill)
+                            Capsule().fill(Pulse.dim2).frame(width: 8, height: 2)
+                        }
+                    }
+                    .frame(width: 34, height: 34)
+                    Text(d.dow).font(.caption2.weight(d.isToday ? .heavy : .semibold)).foregroundStyle(d.isToday ? Pulse.text : Pulse.dim)
+                    Text(d.tag).font(.system(size: 9, weight: .semibold)).foregroundStyle(Pulse.dim).lineLimit(1).minimumScaleFactor(0.6)
                 }
-                .frame(maxWidth: .infinity).padding(.vertical, 8)
-                .background(bg(d), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .foregroundStyle(d.done ? Pulse.accentInk : d.train ? Pulse.text : Pulse.dim)
-                .overlay { if d.isToday { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Pulse.accent, lineWidth: 2) } }
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
                 .onTapGesture { onTap?(d) }
                 .accessibilityElement(children: .combine)
             }
         }
+        .environment(\.layoutDirection, .leftToRight)
     }
-    private func bg(_ d: DayVM) -> Color { d.done ? Pulse.accent : d.train ? Pulse.card2 : Pulse.fill }
+}
+
+/// Exercise thumbnail: the real demo photo when there is one, else the figure.
+struct ExThumb: View {
+    let id: String
+    let anim: String
+    var size: CGFloat = 52
+    var body: some View {
+        Group {
+            if let img = DemoPhotos.image(id, 0) { Image(uiImage: img).resizable().scaledToFill() }
+            else { AnimThumb(anim: anim, size: size) }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .accessibilityHidden(true)
+    }
 }
 
 struct PlannedRow: View {

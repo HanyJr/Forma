@@ -6,6 +6,7 @@ struct PlanScreen: View {
     @State private var sel: String?
     @State private var weekOffset = 0
     @State private var exercise: ExerciseRoute?
+    @State private var editDays = false
 
     var body: some View {
         NavigationStack {
@@ -17,15 +18,24 @@ struct PlanScreen: View {
                         Text(vm.split).font(Typo.display(38)).displayCase()
                         Text(vm.sub).font(.subheadline).foregroundStyle(Pulse.dim)
                         Text(vm.weekLabel).font(.footnote).foregroundStyle(Pulse.dim)
-                        Card(style: .outlined) {
-                            Text(t("MY RECOMMENDATION")).font(.caption.weight(.heavy)).foregroundStyle(Pulse.accentText)
-                            Text(vm.rec.title + (vm.rec.isCurrent ? " ✓" : "")).font(.headline).padding(.top, 6)
-                            Bullets(items: vm.rec.reasons).padding(.top, 8)
-                            Text(t("Choose your split")).font(.subheadline.weight(.semibold)).padding(.top, 14)
-                            FlowRow(spacing: 8) {
-                                ForEach(vm.splits) { sp in Chip(label: sp.label, on: vm.splitPref == sp.id) { store.act("updateProfile", ["splitPref": sp.id]) } }
-                            }.padding(.top, 8)
-                            if let n = vm.pplNote { Text(n).font(.footnote).foregroundStyle(Pulse.dim).padding(.top, 8) }
+                        Card {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(t("Training days")).font(.headline)
+                                    Text(vm.trainingDays.overrideText ?? vm.trainingDays.summary).font(.footnote).foregroundStyle(Pulse.dim)
+                                }
+                                Spacer()
+                                Button { editDays = true } label: { Label(t("Edit"), systemImage: "pencil") }.buttonStyle(.smallPrimary)
+                            }
+                            HStack(spacing: 5) {
+                                ForEach(vm.trainingDays.week) { d in
+                                    Text(d.short).font(.caption.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                                        .frame(maxWidth: .infinity, minHeight: 36)
+                                        .background(d.thisWeek ? Pulse.accent : Pulse.fill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                        .foregroundStyle(d.thisWeek ? Pulse.accentInk : Pulse.dim)
+                                }
+                            }
+                            .environment(\.layoutDirection, .leftToRight).padding(.top, 12)
                         }
                         HStack {
                             Text(t("Schedule")).font(Typo.title(24)).displayCase()
@@ -56,6 +66,16 @@ struct PlanScreen: View {
                             }
                             Text(t("Order: big multi-joint lifts first while you’re fresh, smaller isolation work last.")).font(.footnote).foregroundStyle(Pulse.dim).padding(8)
                         }
+                        Card(style: .outlined) {
+                            Text(t("MY RECOMMENDATION")).font(.caption.weight(.heavy)).foregroundStyle(Pulse.accentText)
+                            Text(vm.rec.title + (vm.rec.isCurrent ? " ✓" : "")).font(.headline).padding(.top, 6)
+                            Bullets(items: vm.rec.reasons).padding(.top, 8)
+                            Text(t("Choose your split")).font(.subheadline.weight(.semibold)).padding(.top, 14)
+                            FlowRow(spacing: 8) {
+                                ForEach(vm.splits) { sp in Chip(label: sp.label, on: vm.splitPref == sp.id) { store.act("updateProfile", ["splitPref": sp.id]) } }
+                            }.padding(.top, 8)
+                            if let n = vm.pplNote { Text(n).font(.footnote).foregroundStyle(Pulse.dim).padding(.top, 8) }
+                        }
                         SectionTitle(t("This week’s training"))
                         BodyMapCard().id("bodymap")
                         SectionTitle(t("Weekly sets per muscle"))
@@ -73,8 +93,9 @@ struct PlanScreen: View {
                     .padding(.horizontal, 16).padding(.bottom, 24)
                 } else { ProgressView().frame(maxWidth: .infinity, minHeight: 300) }
             }
-            .background(Pulse.bg)
+            .background { Aurora() }
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $editDays) { if let vm { TrainingDaysSheet(vm: vm.trainingDays).presentationDetents([.large]).presentationCornerRadius(34) } }
             .onAppear { if Launch.screen == "bodymap" { DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { proxy.scrollTo("bodymap", anchor: .top) } } }
             }
         }

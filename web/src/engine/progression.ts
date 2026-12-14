@@ -8,7 +8,7 @@ export interface ProgResult {
   weight: number;
   repTargets: number[];
   note: string;
-  status: 'first' | 'increase' | 'hold' | 'reduce' | 'deload' | 'pain';
+  status: 'first' | 'increase' | 'hold' | 'reduce' | 'deload' | 'pain' | 'easy';
   last?: { weight: number; reps: number[]; date: string };
 }
 

@@ -14,7 +14,7 @@ import { photoStatus, POSES, sortedSets, weightNear, measuresNear } from '../eng
 import { platesPerSide, plateText } from '../engine/plates';
 import {
   alternativesFor, buildSession, e1rm, effectiveSplit, hasPostureWork, JOINT_LABEL, nextLoadStep, perMuscleFrequency, recommendSplit, SESSION_FOCUS, SESSION_TITLE,
-  sequenceFor, SPLIT_TITLE, startLoadFactors, todayPlan, trainingStreak, weekInfo, weeklyVolume, weekSchedule, type PlannedExercise,
+  sequenceFor, SPLIT_TITLE, startLoadFactors, todayPlan, trainingDaysForWeek, trainingStreak, weekInfo, weeklyVolume, weekSchedule, type PlannedExercise,
 } from '../engine/program';
 import { historyFor, personalRecords, prsInWorkout } from '../engine/progression';
 import { strengthTrend, weightTrend } from '../engine/review';
@@ -41,6 +41,32 @@ function schedVM(st: AppState, anyDate: string, d: string) {
     tag: x.skipped ? t('Skipped') : x.type ? t(SESSION_TITLE[x.type]) : t('Rest'), type: x.type ?? null,
   }));
 }
+
+const SKIP_REASONS = [
+  { id: 'sick', label: 'Sick', icon: 'thermometer.medium' }, { id: 'pain', label: 'Pain or injury', icon: 'bandage' },
+  { id: 'busy', label: 'Busy / work', icon: 'briefcase' }, { id: 'travel', label: 'Travelling', icon: 'airplane' },
+  { id: 'tired', label: 'Too tired', icon: 'battery.25percent' }, { id: 'other', label: 'Other', icon: 'ellipsis' },
+] as const;
+const REASON_LABEL: Record<string, string> = { sick: 'Sick', pain: 'Pain or injury', busy: 'Busy / work', travel: 'Travelling', tired: 'Too tired', other: 'Other', moved: 'Moved' };
+/** Days of the week in the user's week order, with training on/off */
+function daysVM(st: AppState) {
+  const p = st.profile!;
+  const ws = startOfWeek(today());
+  const cur = trainingDaysForWeek(st, ws);
+  const order = Array.from({ length: 7 }, (_, i) => (p.weekStartsOn + i) % 7);
+  const on = order.map((d) => p.trainingDays.includes(d));
+  // pattern like "2 on · 1 off · 2 on · 2 off"
+  const runs: string[] = []; let i = 0;
+  while (i < 7) { let j = i; while (j < 7 && on[j] === on[i]) j++; runs.push(t(on[i] ? '{n} on' : '{n} off', { n: j - i })); i = j; }
+  return {
+    week: order.map((d) => ({ id: d, short: dowShort(d), long: t(DOW_LONG[d]), on: p.trainingDays.includes(d), thisWeek: cur.includes(d) })),
+    count: p.trainingDays.length,
+    summary: t('{a} training · {b} rest', { a: p.trainingDays.length, b: 7 - p.trainingDays.length }),
+    pattern: runs.join(' · '),
+    overridden: !!st.weekOverride && st.weekOverride.weekStart === ws,
+    overrideText: st.weekOverride && st.weekOverride.weekStart === ws ? t('This week only: {d}', { d: order.filter((d) => cur.includes(d)).map((d) => dowShort(d)).join(' · ') }) : null,
+  };
+}
 function plannedVM(e: PlannedExercise, i: number) {
   return {
     index: i + 1, slot: e.slot, role: e.role, roleLabel: t(e.role === 'main' ? 'Main lift' : e.role === 'secondary' ? 'Secondary' : 'Accessory'),
@@ -64,8 +90,9 @@ export function todayVM() {
   const d = today();
   const tp = todayPlan(st, d);
   const sched = weekSchedule(st, d, d);
-  const nextDay = sched.find((x) => x.type && !x.done && x.date >= d);
-  const type = tp.type ?? nextDay?.type ?? null;
+  const nextDay = sched.find((x) => x.type && !x.done && !x.skipped && x.date >= d);
+  const skippedToday = st.workouts.some((w) => w.date === d && w.skipped);
+  const type = (skippedToday ? null : tp.type) ?? nextDay?.type ?? (skippedToday ? nextSessionTypeOf(st) : null);
   const session = type ? buildSession(type, { ...st, active: null }, nextDay?.date ?? d) : null;
   const tg = targets(p);
   const check = st.checks.find((c) => c.date === d);
@@ -86,7 +113,7 @@ export function todayVM() {
     eyebrow: `${t(DOW_LONG[new Date().getDay()])} · ${prettyDate(d)}`,
     greeting: (hour < 12 ? t('Good morning') : hour < 18 ? t('Good afternoon') : t('Good evening')) + (p.name ? (isAr() ? '، ' : ', ') + p.name : ''),
     streak: trainingStreak(st, d),
-    mode: st.active ? 'active' : tp.doneToday ? 'done' : session && type ? (tp.isTrainingDay ? 'train' : 'rest') : 'none',
+    mode: st.active ? 'active' : tp.doneToday ? 'done' : skippedToday ? 'skipped' : session && type ? (tp.isTrainingDay ? 'train' : 'rest') : 'none',
     activeTitle: st.active ? t(SESSION_TITLE[st.active.sessionType]) : null,
     nextText: nextDay && nextDay.date > d ? t('Next: {s} on {d}', { s: t(SESSION_TITLE[nextDay.type!]), d: prettyDate(nextDay.date) }) : null,
     session: session && type ? {
@@ -109,6 +136,46 @@ export function todayVM() {
     review: lastReview && pending.some((x) => x.source === 'weekly') ? lastReview.summary : [],
     proposals: pending.map(proposalVM),
     readinessAsked: st.readiness?.date === d,
+    skip: skipVM(st, d, type),
+    easyNext: st.easyNext && !st.active ? (st.easyNext.reason === 'sick' ? t('Welcome back. Your next session is about 10% lighter while you recover.') : t('Your next session is about 10% lighter so the pain can settle.')) : null,
+  };
+}
+
+function nextSessionTypeOf(st: AppState): SessionType {
+  const p = st.profile!;
+  const seq = sequenceFor(effectiveSplit(p), p.trainingDays.length);
+  return seq[st.seq % seq.length];
+}
+
+function skipVM(st: AppState, d: string, type: SessionType | null) {
+  const log = st.workouts.find((w) => w.date === d && w.skipped);
+  const sched = weekSchedule(st, d, d);
+  const days = trainingDaysForWeek(st, startOfWeek(d));
+  // next training day after today (this week or next)
+  let nextDate: string | null = null;
+  for (let i = 1; i <= 14; i++) {
+    const x = addDays(d, i); const dow = new Date(x + 'T12:00:00').getDay();
+    const wd = trainingDaysForWeek(st, startOfWeek(x));
+    if (wd.includes(dow)) { nextDate = x; break; }
+  }
+  const tm = addDays(d, 1);
+  const tmRest = startOfWeek(tm) === startOfWeek(d) && !days.includes(new Date(tm + 'T12:00:00').getDay());
+  const nextName = nextDate ? t(DOW_LONG[new Date(nextDate + 'T12:00:00').getDay()]) : t('your next training day');
+  const title = type ? t(SESSION_TITLE[type]) : '';
+  void sched;
+  return {
+    done: log ? {
+      reason: t(REASON_LABEL[log.skipReason ?? 'other']), note: log.skipNote ?? null,
+      text: log.skipMode === 'drop' ? t('Skipped. Next up is your following session.') : t('{s} moved to {d}. Nothing is lost.', { s: t(SESSION_TITLE[log.sessionType]), d: nextName }),
+      reasonId: log.skipReason ?? 'other',
+    } : null,
+    session: title, dateText: `${t(DOW_LONG[new Date(d + 'T12:00:00').getDay()])} ${prettyDate(d)}`,
+    reasons: SKIP_REASONS.map((r) => ({ id: r.id, label: t(r.label), icon: r.icon })),
+    moveTitle: t('Move it to {d}', { d: nextName }), moveSub: t('Nothing is lost. The rest of the week shifts by one session.'),
+    dropTitle: t('Skip it this week'), dropSub: t('Go straight to the next session on {d}.', { d: nextName }),
+    tomorrowLabel: tmRest ? t('Move to tomorrow') : t('Move to {d}', { d: nextName }),
+    sickNote: t('Rest and drink plenty. Don’t train with a fever or chest symptoms. Your first session back will be about 10% lighter.'),
+    painNote: t('Don’t train through sharp pain. Your first session back will be about 10% lighter. If it lasts more than a few days, see a doctor or physio.'),
   };
 }
 
@@ -254,6 +321,7 @@ export function planVM(sel: SessionType | null, weekOffset: number) {
     volume: (Object.keys(vol) as Group[]).filter((g) => vol[g] > 0).map((g) => ({ group: g, label: t(GROUP_LABEL[g]), sets: vol[g] })),
     volumeNote: t(RULE_BY_ID.volume.text) + (p.experience === 'beginner' ? ' ' + t('Beginners grow well on the lower end — volume increases as you progress.') : ''),
     started: t('Program started {d}.', { d: prettyDate(st.programStart) }),
+    trainingDays: daysVM(st),
   };
 }
 

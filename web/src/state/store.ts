@@ -2,9 +2,9 @@ import { useEffect, useState } from 'preact/hooks';
 import { EX_BY_ID, type Group, type Limitation } from '../data/exercises';
 import { nextAdj } from '../engine/feedback';
 import { addDays, dayDiff, isoDate, setWeekStart, startOfWeek } from '../engine/dates';
-import { buildSession, effectiveSplit, nextSessionType, sequenceFor, weekInfo } from '../engine/program';
+import { buildSession, effectiveSplit, nextSessionType, sequenceFor, todayPlan, trainingDaysForWeek, weekInfo } from '../engine/program';
 import { needsReview, runWeeklyReview } from '../engine/review';
-import type { AppState, ExerciseLog, MuscleCheck, PhotoSet, Profile, Proposal, SessionType, WorkoutLog } from '../types';
+import type { AppState, ExerciseLog, MuscleCheck, PhotoSet, Profile, Proposal, SessionType, SkipReason, WorkoutLog } from '../types';
 import { deleteAllPhotos, deletePhoto } from './photos';
 import { defaultHealth, emptyState } from './defaults';
 import { native } from './native';
@@ -175,7 +175,7 @@ export const actions = {
       const r = nextAdj(s, checks, wk, learning);
       changes = r.changes;
       const jr = joints.map((joint) => ({ date: done.date, joint }));
-      return { ...s, active: null, workouts: [...s.workouts, done], seq: seqType === done.sessionType ? s.seq + 1 : s.seq, setAdj: r.setAdj, joints: [...(s.joints ?? []).filter((x) => dayDiff(x.date, done.date) < 60), ...jr] };
+      return { ...s, active: null, workouts: [...s.workouts, done], seq: seqType === done.sessionType ? s.seq + 1 : s.seq, setAdj: r.setAdj, easyNext: undefined, joints: [...(s.joints ?? []).filter((x) => dayDiff(x.date, done.date) < 60), ...jr] };
     });
     native.keepAwake(false);
     return changes;
@@ -183,11 +183,49 @@ export const actions = {
   setReadiness(sleep: 1 | 2 | 3, energy: 1 | 2 | 3) { setState((s) => ({ ...s, readiness: { date: today(), sleep, energy } })); },
   addLimitation(l: Limitation) { setState((s) => (s.profile && !s.profile.limitations.includes(l) ? { ...s, profile: { ...s.profile, limitations: [...s.profile.limitations, l] } } : s)); },
   discardWorkout() { setState((s) => ({ ...s, active: null })); native.keepAwake(false); },
-  skipNext() {
+  skipNext() { actions.skipToday('other', '', 'drop'); },
+  /** Skip today's session with a reason. 'move' keeps the session for the next training day (nothing lost); 'drop' skips it. */
+  skipToday(reason: SkipReason = 'other', note = '', mode: 'move' | 'drop' = 'move') {
     setState((s) => {
-      const type = nextSessionType(s);
-      const log: WorkoutLog = { id: uid(), date: today(), sessionType: type, seq: s.seq, week: 0, startedAt: Date.now(), finishedAt: Date.now(), exercises: [], deload: false, skipped: true };
-      return { ...s, workouts: [...s.workouts, log], seq: s.seq + 1 };
+      const d = today();
+      if (s.workouts.some((w) => w.date === d)) return s;
+      const type = todayPlan(s, d).type ?? nextSessionType(s);
+      const log: WorkoutLog = { id: uid(), date: d, sessionType: type, seq: s.seq, week: 0, startedAt: Date.now(), finishedAt: Date.now(), exercises: [], deload: false, skipped: true, skipReason: reason, skipNote: note.trim() || undefined, skipMode: mode };
+      const easy = reason === 'sick' || reason === 'pain' ? { reason, from: d } : s.easyNext;
+      return { ...s, active: null, workouts: [...s.workouts, log], seq: mode === 'drop' ? s.seq + 1 : s.seq, easyNext: easy };
+    });
+    native.keepAwake(false);
+  },
+  /** Undo today's skip */
+  undoSkip() {
+    setState((s) => {
+      const d = today();
+      const log = s.workouts.find((w) => w.date === d && w.skipped);
+      if (!log) return s;
+      return { ...s, workouts: s.workouts.filter((w) => w !== log), seq: log.skipMode === 'drop' ? Math.max(0, s.seq - 1) : s.seq, easyNext: s.easyNext?.from === d ? undefined : s.easyNext };
+    });
+  },
+  /** Move today's session to tomorrow. If tomorrow is a rest day in this week, the two days swap; otherwise the session shifts to the next training day. */
+  moveToTomorrow() {
+    const s0 = getState();
+    const d = today();
+    const tm = addDays(d, 1);
+    const ws = startOfWeek(d);
+    const days = trainingDaysForWeek(s0, ws);
+    const dow = new Date(d + 'T12:00:00').getDay();
+    const tdow = new Date(tm + 'T12:00:00').getDay();
+    if (startOfWeek(tm) === ws && !days.includes(tdow)) {
+      setState((s) => ({ ...s, weekOverride: { weekStart: ws, days: [...days.filter((x) => x !== dow), tdow].sort() } }));
+    } else actions.skipToday('moved', '', 'move');
+  },
+  /** Choose training days: every week (profile) or this week only (override). */
+  setTrainingDays(days: number[], scope: 'always' | 'week' = 'always') {
+    const clean = [...new Set(days.filter((x) => x >= 0 && x <= 6))].sort();
+    if (clean.length < 1) return;
+    setState((s) => {
+      const ws = startOfWeek(today());
+      if (scope === 'week') return { ...s, weekOverride: { weekStart: ws, days: clean } };
+      return { ...s, profile: { ...s.profile!, trainingDays: clean }, weekOverride: s.weekOverride?.weekStart === ws ? undefined : s.weekOverride };
     });
   },
   logWeight(kg: number, date = today()) {

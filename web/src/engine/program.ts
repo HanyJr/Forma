@@ -374,7 +374,7 @@ export interface PlannedExercise {
   weight: number;         // suggested load (0 = bodyweight)
   repTargets: number[];
   note: string;
-  status: 'first' | 'increase' | 'hold' | 'reduce' | 'deload' | 'pain';
+  status: 'first' | 'increase' | 'hold' | 'reduce' | 'deload' | 'pain' | 'easy';
   last?: { weight: number; reps: number[]; date: string };
 }
 export interface PlannedSession { type: SessionType; title: string; focus: string; exercises: PlannedExercise[]; minutes: number; week: WeekInfo }
@@ -422,6 +422,13 @@ export function buildSession(type: SessionType, state: AppState, date: string): 
       pe.rir = Math.min(4, pe.rir + 1);
       pe.status = 'pain';
       pe.note = t('You reported {j} pain, so this is about 10% lighter and easier for a few days. Smooth reps only — swap it if it still hurts.', { j: t(JOINT_LABEL[hit]) });
+    }
+    // first session back after being sick or hurt: ~10% lighter, further from failure
+    if (state.easyNext && date > state.easyNext.from && !hit && prog.status !== 'pain') {
+      if (pe.weight > 0) pe.weight = roundLoad(ex, pe.weight * 0.9);
+      pe.rir = Math.min(4, pe.rir + 1);
+      pe.status = 'easy';
+      pe.note = state.easyNext.reason === 'sick' ? t('First session back after being sick: about 10% lighter. If you still feel unwell, stop and rest.') : t('First session back after pain: about 10% lighter. Stop any exercise that hurts.');
     }
     out.push(pe);
   }
@@ -500,7 +507,7 @@ export function nextSessionType(state: AppState): SessionType {
 export function todayPlan(state: AppState, today: string): { type: SessionType | null; isTrainingDay: boolean; doneToday: boolean } {
   const sched = weekSchedule(state, today, today);
   const d = sched.find((x) => x.date === today)!;
-  return { type: d.type, isTrainingDay: !!d.type && !d.done, doneToday: !!d.done };
+  return { type: d.type, isTrainingDay: !!d.type && !d.done && !d.skipped, doneToday: !!d.done };
 }
 
 // ---------------------------------------------------------------------------

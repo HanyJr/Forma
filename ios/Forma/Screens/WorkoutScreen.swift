@@ -29,7 +29,7 @@ struct WorkoutScreen: View {
 
     private var content: some View {
         ZStack(alignment: .bottom) {
-            Pulse.bg.ignoresSafeArea()
+            Aurora()
             if let vm {
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -592,7 +592,7 @@ struct FinishSheet: View {
                 }
                 .padding(20)
             }
-            .background(Pulse.bg)
+            .background { Aurora() }
             .navigationTitle(t("Finish workout?"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(t("Keep training")) } }

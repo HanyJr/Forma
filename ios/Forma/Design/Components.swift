@@ -12,7 +12,7 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(padding)
-            .background(background, in: RoundedRectangle(cornerRadius: Pulse.radius, style: .continuous))
+            .background { GlassSurface(radius: Pulse.radius, hero: style == .hero) }
             .overlay {
                 if style == .outlined || style == .warn {
                     RoundedRectangle(cornerRadius: Pulse.radius, style: .continuous).strokeBorder(style == .warn ? Pulse.warn : Pulse.accent, lineWidth: 2)
@@ -20,7 +20,51 @@ struct Card<Content: View>: View {
             }
             .foregroundStyle(style == .hero ? Pulse.heroText : Pulse.text)
     }
-    private var background: Color { style == .hero ? Pulse.hero : Pulse.card }
+}
+
+/// Frosted glass panel: blur material + tint + bright top edge + soft shadow.
+struct GlassSurface: View {
+    var radius: CGFloat = Pulse.radius
+    var hero = false
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        ZStack {
+            if hero {
+                shape.fill(Pulse.hero)
+                shape.fill(RadialGradient(colors: [Pulse.accent.opacity(0.22), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 260))
+            } else {
+                shape.fill(.ultraThinMaterial)
+                shape.fill(Pulse.glass)
+            }
+        }
+        .overlay(shape.strokeBorder(LinearGradient(colors: [hero ? Color.white.opacity(0.12) : Pulse.glassEdge, .clear], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+        .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.07), radius: 18, y: 8)
+    }
+}
+
+/// Soft drifting colour glows behind the glass (the "daylight").
+struct Aurora: View {
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var t = false
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width
+            ZStack {
+                Pulse.bg
+                blob(Pulse.auroraLime, w * 0.95).offset(x: -w * 0.42 + (t ? 18 : -10), y: -g.size.height * 0.32 + (t ? 14 : -8))
+                blob(Pulse.auroraSky, w * 1.0).offset(x: w * 0.45 + (t ? -16 : 10), y: -g.size.height * 0.02 + (t ? 10 : -12))
+                blob(Pulse.auroraLilac, w * 0.9).offset(x: -w * 0.3 + (t ? 12 : -14), y: g.size.height * 0.36 + (t ? -10 : 12))
+            }
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+        .onAppear { if !still { withAnimation(.easeInOut(duration: 9).repeatForever(autoreverses: true)) { t = true } } }
+    }
+    private func blob(_ c: Color, _ d: CGFloat) -> some View {
+        Circle().fill(RadialGradient(colors: [c, c.opacity(0)], center: .center, startRadius: 0, endRadius: d * 0.5)).frame(width: d, height: d)
+    }
 }
 
 struct SectionTitle: View {
@@ -52,9 +96,9 @@ struct PulseButtonStyle: ButtonStyle {
         configuration.label
             .frame(maxWidth: full ? .infinity : nil)
             .font(small ? .subheadline.weight(.bold) : .body.weight(.bold))
-            .padding(.horizontal, small ? 14 : 20)
-            .frame(minHeight: small ? 40 : 52)
-            .background(bg, in: RoundedRectangle(cornerRadius: small ? 11 : 14, style: .continuous))
+            .padding(.horizontal, small ? 16 : 22)
+            .frame(minHeight: small ? 40 : 56)
+            .background(bg, in: Capsule())
             .foregroundStyle(fg)
             .opacity(enabled ? 1 : 0.45)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
@@ -63,7 +107,7 @@ struct PulseButtonStyle: ButtonStyle {
     }
     private var bg: Color {
         switch kind {
-        case .primary: Pulse.accent
+        case .primary: Pulse.primaryBg
         case .secondary: Pulse.fill
         case .ink: Pulse.accent
         case .ghost: .clear
@@ -73,7 +117,7 @@ struct PulseButtonStyle: ButtonStyle {
     }
     private var fg: Color {
         switch kind {
-        case .primary: Pulse.accentInk
+        case .primary: Pulse.primaryFg
         case .ink: Pulse.accentInk
         case .danger: Pulse.bad
         case .onHero: Pulse.heroText
@@ -130,7 +174,7 @@ struct OptionRow: View {
             }
             .multilineTextAlignment(.leading)
             .padding(14)
-            .background(on ? Pulse.accent : Pulse.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background { if on { RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Pulse.accent) } else { GlassSurface(radius: 20) } }
             .foregroundStyle(on ? Pulse.accentInk : Pulse.text)
         }
         .buttonStyle(PressStyle())
@@ -163,7 +207,7 @@ struct Seg<T: Hashable>: View {
             }
         }
         .padding(3)
-        .background(Pulse.fill, in: Capsule())
+        .background { GlassSurface(radius: 22) }
     }
 }
 
@@ -266,18 +310,87 @@ struct Ring: View {
     var size: CGFloat = 76
     var line: CGFloat = 10
     var color: Color = Pulse.accent
-    var track: Color = Color.white.opacity(0.12)
+    var track: Color = Pulse.fill
     var label: String
+    var sub: String? = nil
+    var labelColor: Color = Pulse.text
+    @State private var shown = 0.0
     var body: some View {
         ZStack {
             Circle().stroke(track, lineWidth: line)
-            Circle().trim(from: 0, to: max(0.001, min(1, value))).stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round)).rotationEffect(.degrees(-90))
-            Text(label).font(Typo.number(21)).foregroundStyle(Pulse.heroText).environment(\.layoutDirection, .leftToRight)
+            Circle().trim(from: 0, to: max(0.001, min(1, shown))).stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round)).rotationEffect(.degrees(-90))
+            VStack(spacing: 0) {
+                Text(label).font(Typo.number(size * 0.28)).foregroundStyle(labelColor).contentTransition(.numericText())
+                if let sub { Text(sub).font(.caption2.weight(.bold)).foregroundStyle(Pulse.dim) }
+            }.environment(\.layoutDirection, .leftToRight)
         }
         .frame(width: size, height: size)
-        .animation(Pulse.spring, value: value)
+        .onAppear { withAnimation(.spring(response: 1.1, dampingFraction: 0.85).delay(0.15)) { shown = value } }
+        .onChange(of: value) { _, v in withAnimation(Pulse.spring) { shown = v } }
     }
 }
+
+/// The main call to action: a pill with a light sweep and a breathing glow.
+struct ShineButton: View {
+    let title: String
+    var icon = "play.fill"
+    var action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var sweep = false
+    @State private var glow = false
+    var body: some View {
+        Button(action: { Native.haptic("medium"); action() }) {
+            HStack(spacing: 10) {
+                Image(systemName: icon).foregroundStyle(Pulse.primaryIcon)
+                Text(title)
+            }
+            .font(.body.weight(.heavy))
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .foregroundStyle(Pulse.primaryFg)
+            .background {
+                Capsule().fill(Pulse.primaryBg)
+                    .overlay {
+                        GeometryReader { g in
+                            LinearGradient(colors: [.clear, Pulse.accent.opacity(0.45), .clear], startPoint: .leading, endPoint: .trailing)
+                                .frame(width: 70).rotationEffect(.degrees(18))
+                                .offset(x: sweep ? g.size.width + 80 : -120)
+                        }
+                        .clipShape(Capsule())
+                    }
+                    .shadow(color: Pulse.accent.opacity(glow ? 0.55 : 0.0), radius: glow ? 18 : 4)
+            }
+        }
+        .buttonStyle(PressStyle())
+        .onAppear {
+            guard !still else { return }
+            withAnimation(.easeInOut(duration: 2.2).delay(0.8).repeatForever(autoreverses: false)) { sweep = true }
+            withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { glow = true }
+        }
+    }
+}
+
+/// Small glass pill (info chips, icon buttons)
+struct GlassPill<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        HStack(spacing: 6) { content }
+            .font(.subheadline.weight(.bold))
+            .padding(.horizontal, 12).frame(minHeight: 36)
+            .background { GlassSurface(radius: 18) }
+    }
+}
+
+/// Appear with a small rise + fade, staggered by index.
+struct Rise: ViewModifier {
+    var i: Int
+    @State private var on = false
+    @Environment(\.accessibilityReduceMotion) private var still
+    func body(content: Content) -> some View {
+        content.opacity(on || still ? 1 : 0).offset(y: on || still ? 0 : 16)
+            .onAppear { withAnimation(.spring(response: 0.6, dampingFraction: 0.85).delay(Double(i) * 0.06)) { on = true } }
+    }
+}
+extension View { func rise(_ i: Int = 0) -> some View { modifier(Rise(i: i)) } }
 
 /// Native line chart (Swift Charts).
 struct TrendChart: View {

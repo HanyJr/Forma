@@ -52,7 +52,7 @@ struct SummaryScreen: View {
                 }
                 .padding(20)
             }
-            .background(Pulse.bg)
+            .background { Aurora() }
         }
         .task {
             let changes = (try? JSONSerialization.jsonObject(with: Data(route.changes.utf8))) ?? []
@@ -137,7 +137,7 @@ struct ExerciseScreen: View {
                     .padding(16)
                 } else { ProgressView().frame(maxWidth: .infinity, minHeight: 300) }
             }
-            .background(Pulse.bg)
+            .background { Aurora() }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(t("Close")) } }
         }
         .task { vm = await Core.shared.vm("exercise", Args.json(route.exId, route.type.orNull, route.slot.orNull)) }
@@ -216,7 +216,7 @@ struct RoutineScreen: View {
                     .padding(16)
                 } else { ProgressView().frame(maxWidth: .infinity, minHeight: 300) }
             }
-            .background(Pulse.bg)
+            .background { Aurora() }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button { onClose() } label: { Image(systemName: "xmark") }.accessibilityLabel(t("Close")) } }
         }
         .task {
