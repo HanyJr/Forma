@@ -17,7 +17,7 @@ permissions:
 jobs:
   build:
     runs-on: ${{ vars.MAC_RUNNER || 'macos-15-intel' }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -100,7 +100,7 @@ jobs:
       - name: Screenshots
         if: github.ref == 'refs/heads/native'
         working-directory: ios
-        timeout-minutes: 18
+        timeout-minutes: 45
         run: |
           T () { perl -e 'alarm shift; exec @ARGV' "$@"; }
           DEV=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0));const all=Object.entries(d.devices).filter(([k])=>k.includes("iOS")).sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true})).pop()[1];const p=all.find(x=>/iPhone 1\d Pro$/.test(x.name))||all.find(x=>x.name.startsWith("iPhone"));console.log(p.udid)')
@@ -119,7 +119,7 @@ jobs:
               node -e 'const s=require("./ci/sample-state.json");s.lang=process.argv[1];s.theme=process.argv[2];require("fs").writeFileSync(process.argv[3],JSON.stringify(s))' "$3" "$4" "$D/Library/Application Support/forma-state.json"
             fi
             T 30 xcrun simctl launch "$DEV" com.hanyjr.forma -FormaScreen "$2" -FormaLang "$3" -FormaTheme "$4" || true
-            sleep 6
+            sleep 9
             T 30 xcrun simctl io "$DEV" screenshot "screens/$1.png" || echo "shot $1 failed"
           }
           shoot 01-today today en dark 1
