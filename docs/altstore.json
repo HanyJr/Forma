@@ -17,6 +17,15 @@
    "category": "utilities",
    "versions": [
     {
+     "version": "1.4.0",
+     "buildVersion": "20",
+     "date": "2026-12-14T23:28:23.875Z",
+     "localizedDescription": "Forma 1.3 — the native app.\n• Rebuilt in SwiftUI: smooth 120 Hz animations, native screens, new look and icon.\n• Lock-screen rest timer (Live Activity) and a home-screen widget.\n• Smart check-ins: readiness before, muscle pump/soreness/workload and joint pain after — the plan adapts.\n• Starting weights worked out from your setup answers, with the reason shown.\n• Real-person photo demos inside the app (offline), plus animated and video.\n• Body map, plate calculator, exercise ratings, optional free AI coach.",
+     "downloadURL": "https://github.com/HanyJr/Forma/releases/download/v1.4.0-20/Forma-1.4.0.ipa",
+     "size": 9244283,
+     "minOSVersion": "17.0"
+    },
+    {
      "version": "1.3.0",
      "buildVersion": "13",
      "date": "2026-12-13T11:01:01.443Z",
