@@ -13,6 +13,8 @@ struct TodayScreen: View {
     @State private var notesOpen = false
     @State private var photos = false
     @State private var skipSheet = false
+    @State private var confirmRestart = false
+    @State private var confirmDiscard = false
     @State private var showAll = false
 
     var body: some View {
@@ -94,15 +96,29 @@ struct TodayScreen: View {
     @ViewBuilder private func hero(_ vm: TodayVM) -> some View {
         switch vm.mode {
         case "active":
-            Button(action: openWorkout) {
-                Card(style: .hero) {
-                    Eyebrow(t("In progress")).foregroundStyle(Pulse.accent)
-                    Text(vm.activeTitle ?? "").font(Typo.display(48)).displayCase().padding(.top, 2)
+            Card(style: .hero) {
+                Eyebrow(t("In progress")).foregroundStyle(Pulse.accent)
+                Text(vm.activeTitle ?? "").font(Typo.display(48)).displayCase().padding(.top, 2)
+                Button(action: openWorkout) {
                     Label(t("Continue workout"), systemImage: "play.fill").frame(maxWidth: .infinity).font(.body.weight(.heavy))
-                        .frame(minHeight: 56).background(Pulse.accent, in: Capsule()).foregroundStyle(Pulse.accentInk).padding(.top, 16)
+                        .frame(minHeight: 56).background(Pulse.accent, in: Capsule()).foregroundStyle(Pulse.accentInk)
                 }
+                .buttonStyle(PressStyle()).padding(.top, 16)
+                HStack(spacing: 10) {
+                    Button { confirmRestart = true } label: { Label(t("Start over"), systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity) }
+                        .buttonStyle(PulseButtonStyle(kind: .onHero, small: true))
+                    Button { confirmDiscard = true } label: { Label(t("Discard"), systemImage: "trash").frame(maxWidth: .infinity) }
+                        .buttonStyle(PulseButtonStyle(kind: .onHero, small: true))
+                }
+                .padding(.top, 10)
             }
-            .buttonStyle(PressStyle()).rise(1)
+            .rise(1)
+            .confirmationDialog(t("Start this workout over? Every set you logged today will be cleared."), isPresented: $confirmRestart, titleVisibility: .visible) {
+                Button(t("Start over"), role: .destructive) { Native.haptic("warning"); store.act("restartWorkout"); Toast.shared.show(t("Workout reset")) }
+            }
+            .confirmationDialog(t("Discard this workout? Nothing will be saved."), isPresented: $confirmDiscard, titleVisibility: .visible) {
+                Button(t("Discard workout"), role: .destructive) { Native.haptic("warning"); store.act("discardWorkout") }
+            }
         case "done":
             Card(style: .hero) {
                 Eyebrow(t("Workout done today ✓")).foregroundStyle(Pulse.accent)

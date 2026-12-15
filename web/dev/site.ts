@@ -40,7 +40,7 @@ if (existsSync('dist/core.js')) {
   for (const f of readdirSync('../docs/update')) if (/^core-.*\.js$/.test(f) && f !== `core-${pkg.version}.js`) unlinkSync(`../docs/update/${f}`);
   writeFileSync(`../docs/update/core-${pkg.version}.js`, core);
   writeFileSync('../docs/update/native.json', JSON.stringify({
-    version: pkg.version, core: `core-${pkg.version}.js`, sha256: createHash('sha256').update(core).digest('hex'), minApp: '1.4.0', notes,
+    version: pkg.version, core: `core-${pkg.version}.js`, sha256: createHash('sha256').update(core).digest('hex'), minApp: '1.4.1', notes,
   }, null, 1));
   console.log('native engine update', pkg.version);
 }

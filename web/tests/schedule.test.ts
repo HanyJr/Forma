@@ -87,3 +87,19 @@ describe('skip today', () => {
     expect(getState().easyNext).toBeUndefined();
   });
 });
+
+describe('restart workout', () => {
+  it('clears logged sets and starts the same session again', () => {
+    const { actions, getState, today } = store;
+    actions.resetAll();
+    actions.completeOnboarding(everyDay());
+    const type = program.todayPlan(getState(), today()).type!;
+    actions.startWorkout(type);
+    actions.updateSet(0, 0, { done: true, reps: 5 });
+    expect(getState().active!.exercises[0].sets[0].done).toBe(true);
+    actions.restartWorkout();
+    const a = getState().active!;
+    expect(a.sessionType).toBe(type);
+    expect(a.exercises[0].sets.every((x) => !x.done)).toBe(true);
+  });
+});

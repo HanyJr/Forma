@@ -45,6 +45,20 @@ struct SettingsScreen: View {
                             }
                         }
 
+                        NavigationLink { GlossaryScreen() } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "character.book.closed.fill").font(.title3).foregroundStyle(Pulse.accentText).frame(width: 40, height: 40).background(Pulse.accentSoft, in: Circle())
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(t("Gym words explained")).font(.headline).foregroundStyle(Pulse.text)
+                                    Text(t("RIR, sets, reps, deload, DB/BB and more")).font(.footnote).foregroundStyle(Pulse.dim)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(Pulse.dim2)
+                            }
+                            .padding(16).background { GlassSurface() }
+                        }
+                        .buttonStyle(PressStyle())
+
                         SectionTitle(t("AI coach (optional)"))
                         Card {
                             Text(t("Questions the built-in rules can’t answer can go to free AI models on OpenRouter. Your plan, weights and safety rules never change from AI. The key is kept only in this iPhone’s Keychain.")).font(.footnote).foregroundStyle(Pulse.dim)

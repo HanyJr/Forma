@@ -13,10 +13,12 @@ struct WorkoutScreen: View {
     @State private var pick: Int?
     @State private var swap: SwapRef?
     @State private var detail: ExerciseRoute?
+    @State private var explain: GlossaryRoute?
     @State private var detailIndex: Int?
     @State private var finish = false
     @State private var routine: RoutineRoute?
     @State private var confirmDiscard = false
+    @State private var confirmRestart = false
 
     struct Rest: Equatable { var end: Date; var total: Double; var label: String }
     struct SetRef: Identifiable, Hashable { var id: String { "\(ei)-\(si)" }; let ei: Int; let si: Int }
@@ -42,7 +44,10 @@ struct WorkoutScreen: View {
                             }
                             routineButton(t("Cool-down stretch"), t("5 min · for the muscles you trained"), "figure.cooldown", done: vm.cooldownDone, blue: true) { routine = RoutineRoute(kind: "cooldown") }
                             Button { finish = true } label: { Text(t("Finish workout")).frame(maxWidth: .infinity) }.buttonStyle(.primary).padding(.top, 12)
-                            Button(role: .destructive) { confirmDiscard = true } label: { Text(t("Discard workout")).frame(maxWidth: .infinity) }.buttonStyle(PulseButtonStyle(kind: .ghost)).foregroundStyle(Pulse.bad)
+                            HStack(spacing: 10) {
+                                Button { confirmRestart = true } label: { Label(t("Start over"), systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity) }.buttonStyle(PulseButtonStyle(kind: .secondary))
+                                Button(role: .destructive) { confirmDiscard = true } label: { Label(t("Discard"), systemImage: "trash").frame(maxWidth: .infinity) }.buttonStyle(PulseButtonStyle(kind: .ghost)).foregroundStyle(Pulse.bad)
+                            }
                         }
                         .padding(.horizontal, 16).padding(.bottom, rest == nil ? 30 : 140)
                     }
@@ -85,6 +90,7 @@ struct WorkoutScreen: View {
                 Button(t("Always use this")) { store.act("swapInWorkout", s.ei, s.to, true); Toast.shared.show(t("Swapped in your plan")); detail = nil }
             }
         } message: { Text(t("Just for today, or replace it in your plan from now on?")) }
+        .sheet(item: $explain) { r in GlossaryScreen(focus: r.id).presentationDetents([.medium, .large]) }
         .sheet(item: $detail) { e in
             ExerciseScreen(route: e, onSwap: { alt in
                 if let i = detailIndex { detail = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { swap = SwapRef(ei: i, to: alt.id, name: alt.name) } }
@@ -95,6 +101,9 @@ struct WorkoutScreen: View {
                 .presentationDetents([.large])
         }
         .fullScreenCover(item: $routine) { r in RoutineScreen(route: r, onClose: { routine = nil }, onDone: { store.act("markRoutine", r.kind); routine = nil }) }
+        .confirmationDialog(t("Start this workout over? Every set you logged today will be cleared."), isPresented: $confirmRestart, titleVisibility: .visible) {
+            Button(t("Start over"), role: .destructive) { Native.haptic("warning"); open = 0; store.act("restartWorkout"); Toast.shared.show(t("Workout reset")) }
+        }
         .confirmationDialog(t("Discard this workout? Nothing will be saved."), isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button(t("Discard workout"), role: .destructive) { Task { await store.actAwait("discardWorkout"); onClose() } }
         }
@@ -153,7 +162,8 @@ struct WorkoutScreen: View {
             howTo: { detailIndex = e.index; detail = ExerciseRoute(id: e.ex.id) },
             swap: { pick = e.index },
             pain: { store.act("flagPain", e.index, !e.pain); if !e.pain { Toast.shared.show(t("Noted — weight will be reduced next time. Consider swapping.")) } },
-            couldntLift: { w in store.act("tooHeavy", e.index, w); Toast.shared.show(t("Back to {w}. We’ll wait before trying again.", ["w": w.kgText])) }
+            couldntLift: { w in store.act("tooHeavy", e.index, w); Toast.shared.show(t("Back to {w}. We’ll wait before trying again.", ["w": w.kgText])) },
+            explain: { explain = GlossaryRoute(id: $0) }
         )
     }
 
@@ -262,6 +272,7 @@ struct ExerciseCard: View {
         let swap: () -> Void
         let pain: () -> Void
         let couldntLift: (Double) -> Void
+        let explain: (String) -> Void
     }
 
     var body: some View {
@@ -315,14 +326,18 @@ struct ExerciseCard: View {
             }
             .labelStyle(.titleAndIcon)
             // sets
-            HStack {
+            HStack(spacing: 8) {
                 Text(t("Set")).frame(width: 30)
                 Text(e.weightHeader).frame(maxWidth: .infinity)
                 Text(e.timed ? t("Seconds") : t("Reps")).frame(maxWidth: .infinity)
-                Text("RIR").frame(width: 56)
+                Button { actions.explain("rir") } label: {
+                    HStack(spacing: 2) { Text(t("Left")); Image(systemName: "questionmark.circle.fill") }
+                }
+                .frame(width: 56).accessibilityLabel(t("Reps left — what is this?"))
                 Color.clear.frame(width: 48)
             }
             .font(.caption.weight(.bold)).foregroundStyle(Pulse.dim).padding(.top, 6)
+            .environment(\.layoutDirection, .leftToRight)
             ForEach(Array(e.sets.enumerated()), id: \.offset) { si, s in
                 SetRow(index: si, set: s, current: !s.done && e.sets.firstIndex(where: { !$0.done }) == si,
                        onToggle: { actions.toggleSet(si) }, onUpdate: { actions.update(si, $0) }, onFail: { actions.fail(si) })
@@ -341,7 +356,9 @@ struct ExerciseCard: View {
                 Button(action: actions.addSet) { Label(t("Set"), systemImage: "plus") }.buttonStyle(.smallSecondary).accessibilityLabel(t("Add set"))
                 Button(action: actions.removeSet) { Label(t("Set"), systemImage: "minus") }.buttonStyle(.smallSecondary).accessibilityLabel(t("Remove set"))
                 Spacer()
-                Text(t("RIR = reps you could still do")).font(.caption).foregroundStyle(Pulse.dim)
+                Button { actions.explain("rir") } label: {
+                    Label(t("Left = reps you could still do"), systemImage: "questionmark.circle").font(.caption).foregroundStyle(Pulse.dim).multilineTextAlignment(.leading)
+                }.buttonStyle(.plain)
             }
         }
     }
@@ -383,9 +400,15 @@ struct SetRow: View {
                 field($w, .w, decimal: true)
                 field($r, .r, decimal: false)
                 Menu {
-                    ForEach([0, 1, 2, 3, 4], id: \.self) { n in Button(n == 4 ? "4+" : "\(n)") { onUpdate(["rir": n]) } }
+                    Section(t("How many more reps could you have done?")) {
+                        Button(t("0 — couldn’t do one more")) { onUpdate(["rir": 0]) }
+                        Button(t("1 more rep")) { onUpdate(["rir": 1]) }
+                        Button(t("2 more reps")) { onUpdate(["rir": 2]) }
+                        Button(t("3 more reps")) { onUpdate(["rir": 3]) }
+                        Button(t("4+ — it was easy")) { onUpdate(["rir": 4]) }
+                    }
                 } label: {
-                    Text(set.failed ? "✗" : set.rir.map { $0 >= 4 ? "4+" : "\($0)" } ?? "RIR").font(.subheadline.weight(.bold)).frame(width: 56, height: 44)
+                    Text(set.failed ? "✗" : set.rir.map { $0 >= 4 ? "4+" : "\($0)" } ?? t("Left")).font(.subheadline.weight(.bold)).frame(width: 56, height: 44)
                         .background(Pulse.fill, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).foregroundStyle(set.rir == nil && !set.failed ? Pulse.dim : Pulse.text)
                 }
                 .accessibilityLabel(t("Reps in reserve"))

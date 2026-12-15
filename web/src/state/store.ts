@@ -183,6 +183,13 @@ export const actions = {
   setReadiness(sleep: 1 | 2 | 3, energy: 1 | 2 | 3) { setState((s) => ({ ...s, readiness: { date: today(), sleep, energy } })); },
   addLimitation(l: Limitation) { setState((s) => (s.profile && !s.profile.limitations.includes(l) ? { ...s, profile: { ...s.profile, limitations: [...s.profile.limitations, l] } } : s)); },
   discardWorkout() { setState((s) => ({ ...s, active: null })); native.keepAwake(false); },
+  /** Throw away everything logged in the current workout and start the same session again from set 1. */
+  restartWorkout() {
+    const type = getState().active?.sessionType;
+    if (!type) return;
+    setState((s) => ({ ...s, active: null }));
+    actions.startWorkout(type);
+  },
   skipNext() { actions.skipToday('other', '', 'drop'); },
   /** Skip today's session with a reason. 'move' keeps the session for the next training day (nothing lost); 'drop' skips it. */
   skipToday(reason: SkipReason = 'other', note = '', mode: 'move' | 'drop' = 'move') {
