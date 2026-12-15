@@ -11,7 +11,7 @@ enum Pulse {
     // Surfaces
     static let bg = dyn(0xEEF0EA, 0x0B0C0A)
     /// Glass tint laid over a blur material
-    static let glass = dyn(0xFFFFFF, 0x20221D, 0.55, 0.55)
+    static let glass = dyn(0xFFFFFF, 0x1E201B, 0.70, 0.80)
     static let glassEdge = dyn(0xFFFFFF, 0xFFFFFF, 0.85, 0.09)
     static let card = dyn(0xFFFFFF, 0x1A1C18, 0.72, 0.85)
     static let card2 = dyn(0x0E100C, 0xFFFFFF, 0.06, 0.08)

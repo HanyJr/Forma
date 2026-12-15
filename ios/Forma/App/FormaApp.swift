@@ -148,7 +148,7 @@ struct GlassTabBar: View {
             }
         }
         .padding(6)
-        .background { GlassSurface(radius: 30) }
+        .background { GlassSurface(radius: 30, blur: true) }
         .frame(maxWidth: 440)
     }
 }

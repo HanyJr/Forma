@@ -26,6 +26,8 @@ struct Card<Content: View>: View {
 struct GlassSurface: View {
     var radius: CGFloat = Pulse.radius
     var hero = false
+    /// Live blur: only for things that float over scrolling content (tab bar), never for cards in a list.
+    var blur = false
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -34,12 +36,12 @@ struct GlassSurface: View {
                 shape.fill(Pulse.hero)
                 shape.fill(RadialGradient(colors: [Pulse.accent.opacity(0.22), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 260))
             } else {
-                shape.fill(.ultraThinMaterial)
+                if blur { shape.fill(.regularMaterial) }
                 shape.fill(Pulse.glass)
             }
         }
         .overlay(shape.strokeBorder(LinearGradient(colors: [hero ? Color.white.opacity(0.12) : Pulse.glassEdge, .clear], startPoint: .top, endPoint: .bottom), lineWidth: 1))
-        .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.07), radius: 18, y: 8)
+        .shadow(color: .black.opacity(scheme == .dark ? 0.22 : 0.05), radius: 8, y: 4)
     }
 }
 
@@ -57,10 +59,11 @@ struct Aurora: View {
                 blob(Pulse.auroraLilac, w * 0.9).offset(x: -w * 0.3 + (t ? 12 : -14), y: g.size.height * 0.36 + (t ? -10 : 12))
             }
             .frame(width: g.size.width, height: g.size.height)
+            .drawingGroup()
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
-        .onAppear { if !still { withAnimation(.easeInOut(duration: 9).repeatForever(autoreverses: true)) { t = true } } }
+        .allowsHitTesting(false)
     }
     private func blob(_ c: Color, _ d: CGFloat) -> some View {
         Circle().fill(RadialGradient(colors: [c, c.opacity(0)], center: .center, startRadius: 0, endRadius: d * 0.5)).frame(width: d, height: d)
@@ -357,7 +360,7 @@ struct ShineButton: View {
                         }
                         .clipShape(Capsule())
                     }
-                    .shadow(color: Pulse.accent.opacity(glow ? 0.55 : 0.0), radius: glow ? 18 : 4)
+                    .background { Capsule().fill(Pulse.accent).blur(radius: 14).opacity(glow ? 0.45 : 0.08).padding(4) }
             }
         }
         .buttonStyle(PressStyle())
