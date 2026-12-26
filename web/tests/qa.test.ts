@@ -17,6 +17,8 @@ import type { AppState, WorkoutLog, Profile } from '../src/types';
 import { readFileSync } from 'fs';
 
 const ian = (): AppState => { const s = emptyState(); s.profile = refProfile(); s.programStart = '2026-12-12'; return s; };
+// after the 6-week technique phase (week 9 on 20 Dec): normal rep ranges and barbell lifts
+const ianPost = (): AppState => ({ ...ian(), programStart: '2026-10-25' });
 const log = (s: AppState, date: string, exId: string, sets: [number, number, boolean?][], extra: Partial<WorkoutLog['exercises'][number]> = {}): WorkoutLog => {
   const ses = buildSession(nextSessionType(s), s, date);
   const pe = ses.exercises.find((e) => e.exercise.id === exId)!;
@@ -82,30 +84,30 @@ describe('reference profile and schedule', () => {
 
 describe('progression — remembers weights and tells you when to go up', () => {
   it('first time: suggests a weight and says it is an estimate', () => {
-    const p = prog(ian(), 'bench-press')!;
+    const p = prog(ianPost(), 'bench-press')!;
     expect(p.status).toBe('first');
   });
   it('all sets at the top of the range → increase', () => {
-    const s = ian();
+    const s = ianPost();
     s.workouts = [log(s, '2026-12-12', 'bench-press', [[27.5, 10], [27.5, 10], [27.5, 10]])];
     const p = prog(s, 'bench-press')!;
     expect(p.status).toBe('increase');
     expect(p.weight).toBeGreaterThan(27.5);
   });
   it('some sets below the top → same weight, beat the reps', () => {
-    const s = ian();
+    const s = ianPost();
     s.workouts = [log(s, '2026-12-12', 'bench-press', [[27.5, 9], [27.5, 8], [27.5, 7]])];
     const p = prog(s, 'bench-press')!;
     expect(p.status).toBe('hold'); expect(p.weight).toBe(27.5);
   });
   it('“Couldn’t finish this set” well short of the range → weight goes down next time', () => {
-    const s = ian();
+    const s = ianPost();
     s.workouts = [log(s, '2026-12-12', 'bench-press', [[27.5, 8], [27.5, 3, true], [25, 8]])];
     const p = prog(s, 'bench-press')!;
     expect(p.status).toBe('reduce'); expect(p.weight).toBeLessThan(27.5);
   });
   it('“Couldn’t lift it” after an increase → back to the old weight and the increase is delayed', () => {
-    const s = ian();
+    const s = ianPost();
     s.workouts = [
       log(s, '2026-12-12', 'bench-press', [[27.5, 10], [27.5, 10], [27.5, 10]]),
       log(s, '2026-12-16', 'bench-press', [[27.5, 10], [27.5, 10], [27.5, 10]], { tooHeavy: true }),
@@ -115,7 +117,7 @@ describe('progression — remembers weights and tells you when to go up', () => 
     expect(p.status).not.toBe('increase');
   });
   it('“Felt pain” → about 10% lighter next time', () => {
-    const s = ian();
+    const s = ianPost();
     s.workouts = [log(s, '2026-12-12', 'bench-press', [[30, 8], [30, 8], [30, 8]], { pain: true })];
     const p = prog(s, 'bench-press')!;
     expect(p.status).toBe('pain'); expect(p.weight).toBeLessThan(30);

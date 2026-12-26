@@ -1,7 +1,7 @@
 {
  "version": "1.5.0",
  "core": "core-1.5.0.js",
- "sha256": "b44410598882b3d47ad90d0a55155a6aa4e1eed6a40a78428c8e5775aca1d53d",
+ "sha256": "96a9af2e332b5e5bb52314f5bac75278211414477582b10070a34356218ae8a9",
  "minApp": "1.4.1",
- "notes": "Forma 1.5 — smarter swaps and a muscle guide.\n• Swap button right on every exercise in the workout. Replacements now train the same main muscles, easiest first, each marked Easier / Similar / Harder.\n• Smart exercise changes: if an exercise is too hard two sessions in a row (or hurts twice), Forma switches to an easier one for the same muscles, then brings the original back once you're stronger. Undo anytime, or turn it off in Settings.\n• Muscles you train: every exercise shows a front/back body drawing with main and helper muscles, plus what each muscle does and why it matters."
+ "notes": "Forma 1.5 — beginner friendly, cleaner, smarter.\n• Technique phase for beginners: the first 6 weeks use 10–15 reps on every exercise, and the main lifts start on dumbbells and machines. A form tip on every exercise, plus 6 safety rules in the workout.\n• Cleaner Today screen: just your workout, the week and one tip. Food, weight, check-in and notes sit under \"More for today\".\n• Swap button right on every exercise. Replacements train the same main muscles, easiest first, marked Easier / Similar / Harder.\n• Smart exercise changes: too hard two sessions in a row (or pain twice) → an easier exercise for the same muscles, and the original comes back once you're stronger. Undo anytime, or turn it off in Settings.\n• Muscles you train: a front/back body drawing on every exercise with what each muscle does.\n• Programme checked against current research: 90 s rest on smaller exercises, overhead triceps work, fewer planned easy weeks for beginners."
 }

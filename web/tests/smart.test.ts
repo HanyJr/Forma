@@ -84,3 +84,32 @@ describe('smart easier steps', () => {
     expect(s.easier?.['lowerB.hinge']).toBeUndefined();
   });
 });
+
+describe('technique phase', () => {
+  it('beginners: first 6 weeks use 10–15 reps and start the main lifts without a barbell; week 7 switches to normal ranges', async () => {
+    const { buildSession } = await import('../src/engine/program');
+    const s = { ...emptyState(), profile: { ...defaultProfile(), experience: 'beginner' as const }, programStart: '2026-12-01' };
+    const early = buildSession('upperA', s, '2026-12-10');
+    expect(early.week.technique).toBe(true);
+    for (const e of early.exercises.filter((x) => !x.exercise.timed)) { expect(e.repLo).toBe(10); expect(e.repHi).toBe(15); }
+    for (const e of early.exercises.filter((x) => x.role === 'main')) expect(e.exercise.equipment).not.toContain('barbell');
+    const later = buildSession('upperA', s, '2027-01-22');
+    expect(later.week.technique).toBe(false);
+    const main = later.exercises.find((x) => x.role === 'main')!;
+    expect(main.repHi).toBeLessThanOrEqual(10);
+  });
+  it('intermediates skip it', async () => {
+    const { buildSession } = await import('../src/engine/program');
+    const s = { ...emptyState(), profile: { ...defaultProfile(), experience: 'intermediate' as const }, programStart: '2026-12-01' };
+    expect(buildSession('upperA', s, '2026-12-10').week.technique).toBe(false);
+  });
+});
+
+describe('form tips', () => {
+  it('every exercise has a form tip, and every tip and rule has Egyptian Arabic', async () => {
+    const { FORM_TIP, TECHNIQUE_RULES } = await import('../src/data/formTips');
+    const { AR } = await import('../src/i18n.ar');
+    expect(Object.keys(EX_BY_ID).filter((id) => !FORM_TIP[id])).toEqual([]);
+    expect([...Object.values(FORM_TIP), ...TECHNIQUE_RULES].filter((x) => !AR[x])).toEqual([]);
+  });
+});

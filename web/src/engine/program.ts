@@ -136,7 +136,7 @@ const SLOTS: Record<SessionType, Slot[]> = {
     { key: 'hpush2', role: 'secondary', options: ['incline-db-press', 'machine-press', 'dips', 'push-up'] },
     { key: 'chest', role: 'accessory', options: ['cable-fly', 'dips', 'push-up'] },
     { key: 'side', role: 'accessory', options: ['lateral-raise', 'cable-lateral-raise'] },
-    { key: 'triceps', role: 'accessory', options: ['triceps-pushdown', 'skull-crusher', 'close-grip-bench'] },
+    { key: 'triceps', role: 'accessory', options: ['overhead-triceps', 'triceps-pushdown', 'skull-crusher', 'close-grip-bench'] },
     { key: 'triceps2', role: 'accessory', options: ['overhead-triceps', 'triceps-pushdown', 'skull-crusher'] },
   ],
   pull: [
@@ -172,7 +172,7 @@ const SLOTS: Record<SessionType, Slot[]> = {
     { key: 'hpush', role: 'secondary', options: ['incline-db-press', 'db-bench', 'push-up'] },
     { key: 'lunge', role: 'secondary', options: ['bulgarian-split-squat', 'reverse-lunge', 'step-up'] },
     { key: 'rear', role: 'accessory', options: ['face-pull', 'rear-delt-fly', 'band-pull-apart'] },
-    { key: 'triceps', role: 'accessory', options: ['triceps-pushdown', 'overhead-triceps', 'skull-crusher'] },
+    { key: 'triceps', role: 'accessory', options: ['overhead-triceps', 'triceps-pushdown', 'skull-crusher'] },
     { key: 'calf', role: 'accessory', options: ['standing-calf-raise', 'seated-calf-raise'] },
   ],
   fullC: [
@@ -294,19 +294,25 @@ export function swapChoices(exId: string, p: Profile, type?: SessionType, key?: 
 // ---------------------------------------------------------------------------
 // Mesocycle / week
 // ---------------------------------------------------------------------------
-export interface WeekInfo { block: number; week: number; blockWeek: number; blockLen: number; isDeload: boolean; rir: number; label: string }
+export interface WeekInfo { block: number; week: number; blockWeek: number; blockLen: number; isDeload: boolean; rir: number; label: string; technique: boolean }
+
+/** Beginners: the first 6 weeks are a technique phase — 10–15 reps on everything, lighter loads, form first. */
+export const TECHNIQUE_WEEKS = 6;
 
 export function weekInfo(state: Pick<AppState, 'programStart' | 'forceDeloadWeek'>, p: Profile, date: string): WeekInfo {
   const week = Math.max(1, Math.floor(dayDiff(startOfWeek(state.programStart), startOfWeek(date)) / 7) + 1);
-  const blockLen = p.experience === 'beginner' ? 6 : 5;
+  // beginners recover fast and a mid-programme week off doesn't add muscle (Coleman 2024), so their planned easy week comes every 8 weeks
+  const blockLen = p.experience === 'beginner' ? 8 : 5;
   const blockWeek = ((week - 1) % blockLen) + 1;
   const isDeload = blockWeek === blockLen || state.forceDeloadWeek === week;
   // beginners: the very first two weeks are a learning phase — lighter, smooth reps, technique first
   const learning = p.experience === 'beginner' && week <= 2;
-  const rirByWeek = p.experience === 'beginner' ? [3, 3, 2, 2, 2] : [3, 2, 2, 1];
-  const rir = isDeload ? 4 : learning ? 4 : rirByWeek[Math.min(blockWeek - 1, rirByWeek.length - 1)];
-  const label = isDeload ? 'Deload week — lighter on purpose' : learning ? 'Learning week {n} of 2 · smooth reps, stop {rir} short' : 'Week {n} of {m} · stop {rir} reps short of failure';
-  return { block: Math.floor((week - 1) / blockLen), week, blockWeek, blockLen, isDeload, rir, label };
+  const rirByWeek = p.experience === 'beginner' ? [3, 3, 2, 2, 2, 2, 2] : [3, 2, 2, 1];
+  const technique = p.experience === 'beginner' && week <= TECHNIQUE_WEEKS;
+  const rir = isDeload ? 4 : learning ? 4 : technique ? 3 : rirByWeek[Math.min(blockWeek - 1, rirByWeek.length - 1)];
+  const label = isDeload ? 'Deload week — lighter on purpose' : learning ? 'Learning week {n} of 2 · smooth reps, stop {rir} short'
+    : technique ? 'Technique phase · week {w} of 6 · 10–15 reps, perfect form' : 'Week {n} of {m} · stop {rir} reps short of failure';
+  return { block: Math.floor((week - 1) / blockLen), week, blockWeek, blockLen, isDeload, rir, label, technique };
 }
 
 // ---------------------------------------------------------------------------
@@ -317,10 +323,10 @@ export interface Prescription { repLo: number; repHi: number; rest: number }
 export function prescription(goal: Goal, role: Role, ex: Exercise): Prescription {
   if (ex.timed) return { repLo: 20, repHi: 45, rest: 60 };   // seconds
   if (ex.pattern === 'core') return { repLo: 8, repHi: 15, rest: 60 };
-  if (ex.pattern === 'calf') return { repLo: 8, repHi: 15, rest: 75 };
+  if (ex.pattern === 'calf') return { repLo: 8, repHi: 15, rest: 90 };
   const table: Record<string, Record<Role, Prescription>> = {
     strength: { main: { repLo: 3, repHi: 6, rest: 210 }, secondary: { repLo: 6, repHi: 10, rest: 150 }, accessory: { repLo: 8, repHi: 12, rest: 90 } },
-    hyper: { main: { repLo: 6, repHi: 10, rest: 150 }, secondary: { repLo: 8, repHi: 12, rest: 120 }, accessory: { repLo: 10, repHi: 15, rest: 75 } },
+    hyper: { main: { repLo: 6, repHi: 10, rest: 150 }, secondary: { repLo: 8, repHi: 12, rest: 120 }, accessory: { repLo: 10, repHi: 15, rest: 90 } },
     general: { main: { repLo: 8, repHi: 12, rest: 120 }, secondary: { repLo: 10, repHi: 15, rest: 90 }, accessory: { repLo: 12, repHi: 15, rest: 60 } },
   };
   const key = goal === 'strength' ? 'strength' : goal === 'general' ? 'general' : 'hyper';
@@ -436,15 +442,20 @@ export function buildSession(type: SessionType, state: AppState, date: string): 
   for (const slot of slotsFor(type, p)) {
     const sk = slotKey(type, slot.key);
     let exId = state.swaps[sk];
+    // technique phase: the main lifts start on dumbbells / machines (no bar to balance), barbell versions come after
+    const opts = wk.technique && slot.role === 'main'
+      ? [...slot.options.filter((o) => !EX_BY_ID[o]?.equipment.includes('barbell')), ...slot.options.filter((o) => EX_BY_ID[o]?.equipment.includes('barbell'))]
+      : slot.options;
     if (!exId || used.has(exId) || !EX_BY_ID[exId] || !exerciseAllowed(EX_BY_ID[exId], p, false)) {
-      exId = slot.options.find((o) => EX_BY_ID[o] && !used.has(o) && exerciseAllowed(EX_BY_ID[o], p)) ??
-        slot.options.find((o) => EX_BY_ID[o] && !used.has(o) && exerciseAllowed(EX_BY_ID[o], p, false)) ?? '';
+      exId = opts.find((o) => EX_BY_ID[o] && !used.has(o) && exerciseAllowed(EX_BY_ID[o], p)) ??
+        opts.find((o) => EX_BY_ID[o] && !used.has(o) && exerciseAllowed(EX_BY_ID[o], p, false)) ?? '';
     }
     if (!exId) continue;
     used.add(exId);
     if (slot.keep) keep.add(sk);
     const ex = EX_BY_ID[exId];
-    const pr = prescription(p.goal, slot.role, ex);
+    let pr = prescription(p.goal, slot.role, ex);
+    if (wk.technique && !ex.timed) pr = { repLo: 10, repHi: 15, rest: Math.min(pr.rest, 120) };
     let sets = Math.max(1, Math.round(baseSets(slot.role, p, split, slot.focus) * (p.volumeAdjust || 1)));
     if (wk.isDeload) sets = Math.max(1, Math.ceil(sets / 2));
     // Isolation lifts are low-risk, so they go one rep closer to failure than the big lifts (not in learning or deload weeks)

@@ -11,6 +11,7 @@ import { musclesToCheck } from '../engine/feedback';
 import { healthNotes, routineOpts } from '../engine/health';
 import { STRONG_NEEDED, strongCount } from '../engine/smart';
 import { MUSCLE_INFO } from '../data/muscles';
+import { FORM_TIP, TECHNIQUE_RULES } from '../data/formTips';
 import { alternatives, buildWeek, foodAllowed, GOAL_INFO, groceryList, lactoseNotes, targets } from '../engine/nutrition';
 import { photoStatus, POSES, sortedSets, weightNear, measuresNear } from '../engine/photos';
 import { platesPerSide, plateText } from '../engine/plates';
@@ -79,8 +80,8 @@ function plannedVM(e: PlannedExercise, i: number) {
     adj: e.adj ?? 0, adjText: e.adj ? (e.adj > 0 ? t('+{n} set from your check-in', { n: e.adj }) : t('−{n} set from your check-in', { n: -e.adj })) : null,
   };
 }
-function weekLabel(w: { label: string; blockWeek: number; blockLen: number; rir: number }) {
-  return t(w.label, { n: w.blockWeek, m: w.blockLen - 1, rir: w.rir });
+function weekLabel(w: { label: string; week: number; blockWeek: number; blockLen: number; rir: number }) {
+  return t(w.label, { n: w.blockWeek, m: w.blockLen - 1, rir: w.rir, w: w.week });
 }
 
 // ---------------------------------------------------------------------------
@@ -134,6 +135,7 @@ export function todayVM() {
     checks: { sleep: check?.sleep ?? null, energy: check?.energy ?? null, soreness: check?.soreness ?? null },
     notes,
     smart: smartVM(st, d),
+    tip: session?.week.technique ? t(TECHNIQUE_RULES[Math.abs(dayDiff(st.programStart, d)) % TECHNIQUE_RULES.length]) : null,
     posture: hasPostureWork(p) && !st.active && (!tp.isTrainingDay || tp.doneToday),
     photos: { due: ps.due, first: ps.first, text: ps.first ? t('Front, side and back. In a few months you’ll see what the scale can’t show.') : ps.due ? t('It’s been {n} days since your last photos. Front, side and back — 2 minutes.', { n: ps.daysSince ?? 0 }) : '' },
     review: lastReview && pending.some((x) => x.source === 'weekly') ? lastReview.summary : [],
@@ -214,6 +216,7 @@ export function workoutVM() {
   return {
     id: w.id, title: t(SESSION_TITLE[w.sessionType]), startedAt: w.startedAt, weekLabel: weekLabel(plan.week), doneSets, totalSets,
     warmupDone: !!w.warmupDone, cooldownDone: !!w.cooldownDone,
+    technique: plan.week.technique, techniqueRules: plan.week.technique ? TECHNIQUE_RULES.map((r) => t(r)) : [],
     exercises: w.exercises.map((e, ei) => {
       const ex = EX_BY_ID[e.exerciseId];
       const pe = plan.exercises.find((x) => x.exercise.id === e.exerciseId);
@@ -233,6 +236,7 @@ export function workoutVM() {
         index: ei, ex: exRef(ex), kind: ex.load.kind, perHand: !!ex.load.perHand, timed: !!ex.timed,
         target: { ...e.target, restText: fmtRest(e.target.rest), weightText: fmtKg(e.target.weight) },
         summary: `${e.target.sets} × ${e.target.repLo}–${e.target.repHi}${ex.timed ? 's' : ''} · ${t('rest')} ${fmtRest(e.target.rest)} · ${t('leave {r} in reserve', { r: e.target.rir })}`,
+        formTip: FORM_TIP[ex.id] ? t(FORM_TIP[ex.id]) : null,
         badge, allDone, tooHeavy: !!e.tooHeavy, pain: !!e.pain, firstTime: !hist.length,
         lastText: pe?.last ? `${t('Last time ({d})', { d: prettyDate(pe.last.date) })}: ${fmtKg(pe.last.weight)} × ${pe.last.reps.join(', ')}` : null,
         note: pe?.note || null,
@@ -537,6 +541,7 @@ export function exerciseVM(id: string, type?: SessionType, slotKey?: string) {
     warning: ex.avoid.some((l) => p.limitations.includes(l)) ? t('This exercise often bothers an area you marked as sensitive. Use light weight and a pain-free range, or swap it.') : null,
     video: { yt: ex.video.yt, start: ex.video.start ?? 0, end: ex.video.end ?? null, short: !!ex.video.short, credit: t('Demo by {src} · plays in the app and loops until you stop it.', { src: ex.video.source }) },
     highlight: ex.highlight,
+    formTip: FORM_TIP[ex.id] ? t(FORM_TIP[ex.id]) : null,
     musclesIntro: ex.secondary.length
       ? t('This exercise mainly builds your {main}. Your {help} help out.', { main: listJoin(ex.primary.map((g) => t(GROUP_LABEL[g]).toLowerCase())), help: listJoin(ex.secondary.map((g) => t(GROUP_LABEL[g]).toLowerCase())) })
       : t('This exercise mainly builds your {main}.', { main: listJoin(ex.primary.map((g) => t(GROUP_LABEL[g]).toLowerCase())) }),

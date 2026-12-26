@@ -80,6 +80,17 @@ struct ExerciseScreen: View {
                         if let w = vm.warning {
                             Card(style: .warn) { Text(t("Heads up")).font(.headline).foregroundStyle(Pulse.warn); Text(w).font(.subheadline).padding(.top, 4) }
                         }
+                        if let tip = vm.formTip {
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: "lightbulb.fill").foregroundStyle(Pulse.accentText).padding(.top, 2)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(t("Most important form tip")).font(.footnote.weight(.bold)).foregroundStyle(Pulse.accentText)
+                                    Text(tip).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                            .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Pulse.accentSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        }
                         if let ms = vm.muscles, !ms.isEmpty {
                             MusclesCard(intro: vm.musclesIntro ?? "", muscles: ms)
                         } else {

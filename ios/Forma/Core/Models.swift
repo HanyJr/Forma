@@ -46,7 +46,7 @@ struct TodayVM: Decodable {
     let session: Session?; let week: Week; let protein: Int; let kcal: Int; let carbs: Int; let fat: Int
     let weight: Weight; let nutritionCheck: String?; let checks: Checks; let notes: [NoteVM]; let posture: Bool; let photos: Photos
     let review: [String]; let proposals: [ProposalVM]; let readinessAsked: Bool
-    let skip: SkipVM; let easyNext: String?; let smart: [SmartVM]?
+    let skip: SkipVM; let easyNext: String?; let smart: [SmartVM]?; let tip: String?
 }
 
 struct SkipVM: Decodable {
@@ -74,9 +74,11 @@ struct WorkoutVM: Decodable {
         let badge: Badge; let allDone: Bool; let tooHeavy: Bool; let pain: Bool; let firstTime: Bool
         let lastText: String?; let note: String?; let couldntLift: Lift?; let warmupSets: String?; let askWeight: String?
         let weightStep: Double; let weightHeader: String; let plates: Plates?; let sets: [SetVM]; let dropStep: [Double]?
+        let formTip: String?
     }
     let id: String; let title: String; let startedAt: Double; let weekLabel: String; let doneSets: Int; let totalSets: Int
     let warmupDone: Bool; let cooldownDone: Bool; let exercises: [Exercise]
+    let technique: Bool?; let techniqueRules: [String]?
 }
 
 struct FinishVM: Decodable {
@@ -159,7 +161,7 @@ struct ExerciseVM: Decodable {
     let id: String; let name: String; let anim: String; let primary: String; let rating: Rating; let eyebrow: String; let secondary: String
     let setup: String; let steps: [String]; let breathing: String; let rom: String; let mistakes: [String]; let safety: [String]
     let warning: String?; let video: Video; let highlight: [String]; let history: [Hist]; let trend: [DatePoint]; let alts: [AltEx]
-    let musclesIntro: String?; let muscles: [MuscleVM]?
+    let musclesIntro: String?; let muscles: [MuscleVM]?; let formTip: String?
 }
 
 struct RoutineVM: Decodable {

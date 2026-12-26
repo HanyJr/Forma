@@ -5,6 +5,7 @@ struct TodayScreen: View {
     var openSettings: () -> Void
     var goTab: (RootView.Tab) -> Void
     @Environment(AppStore.self) private var store
+    @State private var moreOpen = false
     @State private var vm: TodayVM?
     @State private var weightSheet = false
     @State private var routine: RoutineRoute?
@@ -27,22 +28,29 @@ struct TodayScreen: View {
                         if let e = vm.easyNext, vm.mode != "skipped" {
                             Card(style: .outlined) { Label(e, systemImage: "heart.text.square.fill").font(.subheadline.weight(.semibold)) }.rise(4)
                         }
-                        week(vm).rise(5)
-                        tiles(vm).rise(6)
                         ForEach(vm.notes.filter { $0.id == "clear" }) { n in
                             Card(style: .warn) {
                                 Text(n.title).font(Typo.title(20)).displayCase()
                                 Bullets(items: n.lines).padding(.top, 8)
                             }
                         }
-                        if vm.posture { postureCard }
-                        if vm.photos.due { photoCard(vm) }
-                        if let s = vm.session, vm.mode == "train" || vm.mode == "rest" { exercises(s) }
-                        if let sm = vm.smart, !sm.isEmpty { smartCard(sm) }
-                        if !vm.proposals.isEmpty { proposals(vm) }
-                        nutrition(vm)
-                        notes(vm)
-                        checkIn(vm)
+                        if let tip = vm.tip { tipCard(tip).rise(5) }
+                        week(vm).rise(6)
+                        moreButton(vm).rise(7)
+                        if moreOpen {
+                            VStack(alignment: .leading, spacing: 16) {
+                                tiles(vm)
+                                if let sm = vm.smart, !sm.isEmpty { smartCard(sm) }
+                                if !vm.proposals.isEmpty { proposals(vm) }
+                                if vm.photos.due { photoCard(vm) }
+                                if vm.posture { postureCard }
+                                if let s = vm.session, !s.changes.isEmpty, vm.mode == "train" || vm.mode == "rest" { changesCard(s) }
+                                nutrition(vm)
+                                notes(vm)
+                                checkIn(vm)
+                            }
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                        }
                     }
                     .padding(.horizontal, 16).padding(.bottom, 24)
                 } else {
@@ -352,6 +360,58 @@ struct TodayScreen: View {
                     Text(t("Can’t manage the new weight? Tap “Couldn’t lift it” in the workout — the app goes back and waits.")).font(.footnote).foregroundStyle(Pulse.dim).padding(.top, 8)
                 }
                 .padding(.top, 12)
+            }
+        }
+    }
+
+    /// One technique tip a day during the first 6 weeks.
+    private func tipCard(_ tip: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "lightbulb.fill").font(.title3).foregroundStyle(Pulse.accentText)
+                .frame(width: 40, height: 40).background(Pulse.accentSoft, in: Circle())
+            VStack(alignment: .leading, spacing: 3) {
+                Text(t("Technique tip")).font(.footnote.weight(.bold)).foregroundStyle(Pulse.dim).textCase(.uppercase)
+                Text(tip).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .background { GlassSurface() }
+    }
+
+    /// Everything that isn't needed to train today lives behind this one row.
+    private func moreButton(_ vm: TodayVM) -> some View {
+        let news = (vm.smart?.count ?? 0) + vm.proposals.count + (vm.photos.due ? 1 : 0)
+        return Button { Native.haptic("light"); withAnimation(Pulse.spring) { moreOpen.toggle() } } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "square.grid.2x2.fill").font(.headline).foregroundStyle(Pulse.text)
+                    .frame(width: 40, height: 40).background(Pulse.fill, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(t("More for today")).font(.headline).foregroundStyle(Pulse.text)
+                    Text(t("Food, weight, check-in, notes")).font(.footnote).foregroundStyle(Pulse.dim)
+                }
+                Spacer()
+                if news > 0 { Badge(text: t("{n} new", ["n": news]), kind: "accent") }
+                Image(systemName: "chevron.down").font(.footnote.weight(.bold)).foregroundStyle(Pulse.dim)
+                    .rotationEffect(.degrees(moreOpen ? 180 : 0))
+            }
+            .padding(14)
+            .contentShape(Rectangle())
+            .background { GlassSurface() }
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityHint(moreOpen ? t("Hide") : t("Show"))
+    }
+
+    private func changesCard(_ s: TodayVM.Session) -> some View {
+        Card {
+            Text(t("Weight changes for this workout")).font(.headline)
+            ForEach(s.changes, id: \.self) { c in
+                HStack {
+                    Text(c.name).font(.subheadline)
+                    Spacer()
+                    Text((c.up ? "↑ " : "↓ ") + c.text).font(Typo.numberSemi(17)).foregroundStyle(c.up ? Pulse.accentText : Pulse.warn).environment(\.layoutDirection, .leftToRight)
+                }.padding(.top, 8)
             }
         }
     }

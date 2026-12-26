@@ -37,6 +37,7 @@ struct WorkoutScreen: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 12) {
                             header(vm)
+                            if let rules = vm.techniqueRules, !rules.isEmpty { TechniqueRulesCard(rules: rules) }
                             routineButton(t("Warm-up"), t("5 min · light cardio + dynamic moves"), "figure.run", done: vm.warmupDone) { routine = RoutineRoute(kind: "warmup") }
                             ForEach(vm.exercises) { e in
                                 ExerciseCard(e: e, open: open == e.index, actions: actions(for: e), onToggle: { withAnimation(Pulse.spring) { open = open == e.index ? -1 : e.index } })
@@ -262,6 +263,7 @@ struct ExerciseCard: View {
     let open: Bool
     let actions: Actions
     var onToggle: () -> Void = {}
+    @State private var why = false
     struct Actions {
         let toggleSet: (Int) -> Void
         let update: (Int, [String: Any]) -> Void
@@ -317,10 +319,33 @@ struct ExerciseCard: View {
 
     @ViewBuilder private var expanded: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if let tip = e.formTip {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "lightbulb.fill").foregroundStyle(Pulse.accentText).padding(.top, 2)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(t("Form tip")).font(.footnote.weight(.bold)).foregroundStyle(Pulse.accentText)
+                        Text(tip).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Pulse.accentSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
             if let l = e.lastText { Text(l).font(.subheadline).foregroundStyle(Pulse.dim) }
-            if let n = e.note { Text(n).font(.footnote).foregroundStyle(Pulse.dim) }
             if let c = e.couldntLift { Button(c.text) { actions.couldntLift(c.backTo) }.buttonStyle(.smallSecondary) }
-            if let w = e.warmupSets { (Text(t("Warm-up sets first") + ": ").bold() + Text(w)).font(.footnote).foregroundStyle(Pulse.dim) }
+            if e.note != nil || e.warmupSets != nil {
+                Button { withAnimation(Pulse.snappy) { why.toggle() } } label: {
+                    HStack(spacing: 6) {
+                        Text(t("Why this weight?")).font(.footnote.weight(.semibold))
+                        Image(systemName: "chevron.down").font(.caption.weight(.bold)).rotationEffect(.degrees(why ? 180 : 0))
+                    }
+                    .foregroundStyle(Pulse.dim).frame(minHeight: 32)
+                }
+                .buttonStyle(.plain)
+                if why {
+                    if let n = e.note { Text(n).font(.footnote).foregroundStyle(Pulse.dim).fixedSize(horizontal: false, vertical: true) }
+                    if let w = e.warmupSets { (Text(t("Warm-up sets first") + ": ").bold() + Text(w)).font(.footnote).foregroundStyle(Pulse.dim) }
+                }
+            }
             if let ask = e.askWeight, let first = e.sets.first {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(t("What weight are you using?")).font(.headline)
@@ -670,4 +695,42 @@ struct FinishSheet: View {
 
 extension Array {
     subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
+}
+
+
+/// The technique-phase rules, folded to one line until tapped.
+struct TechniqueRulesCard: View {
+    let rules: [String]
+    @State private var open = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { Native.haptic("light"); withAnimation(Pulse.spring) { open.toggle() } } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "checkmark.shield.fill").font(.headline).foregroundStyle(Pulse.accentText)
+                        .frame(width: 40, height: 40).background(Pulse.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(t("Technique first")).font(.headline).foregroundStyle(Pulse.text)
+                        Text(t("{n} rules to train safely", ["n": rules.count])).font(.footnote).foregroundStyle(Pulse.dim)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.down").font(.footnote.weight(.bold)).foregroundStyle(Pulse.dim).rotationEffect(.degrees(open ? 180 : 0))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if open {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(rules.enumerated()), id: \.offset) { i, r in
+                        HStack(alignment: .top, spacing: 10) {
+                            Text("\(i + 1)").font(Typo.number(15)).frame(width: 24, height: 24).background(Pulse.accentSoft, in: Circle()).foregroundStyle(Pulse.accentText)
+                            Text(r).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .padding(14)
+        .background(Pulse.card, in: RoundedRectangle(cornerRadius: Pulse.radius, style: .continuous))
+    }
 }
