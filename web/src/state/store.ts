@@ -184,6 +184,18 @@ export const actions = {
       return { ...s, swaps, easier, profile: { ...s.profile, blockedExercises: blocked } };
     });
   },
+  /** Add any exercise (from the full library) to a session of the plan */
+  addExtra(type: SessionType, id: string) {
+    setState((s) => {
+      const list = s.extras?.[type] ?? [];
+      if (list.includes(id)) return s;
+      const profile = s.profile && s.profile.blockedExercises?.includes(id) ? { ...s.profile, blockedExercises: s.profile.blockedExercises.filter((x) => x !== id) } : s.profile;
+      return { ...s, profile, extras: { ...(s.extras ?? {}), [type]: [...list, id] } };
+    });
+  },
+  removeExtra(type: SessionType, id: string) {
+    setState((s) => ({ ...s, extras: { ...(s.extras ?? {}), [type]: (s.extras?.[type] ?? []).filter((x) => x !== id) } }));
+  },
   unblockExercise(id: string) {
     setState((s) => (s.profile ? { ...s, profile: { ...s.profile, blockedExercises: (s.profile.blockedExercises ?? []).filter((x) => x !== id) } } : s));
   },

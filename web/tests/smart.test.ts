@@ -109,7 +109,7 @@ describe('form tips', () => {
   it('every exercise has a form tip, and every tip and rule has Egyptian Arabic', async () => {
     const { FORM_TIP, TECHNIQUE_RULES } = await import('../src/data/formTips');
     const { AR } = await import('../src/i18n.ar');
-    expect(Object.keys(EX_BY_ID).filter((id) => !FORM_TIP[id])).toEqual([]);
+    expect(Object.values(EX_BY_ID).filter((e) => !e.catalog && !FORM_TIP[e.id]).map((e) => e.id)).toEqual([]);
     expect([...Object.values(FORM_TIP), ...TECHNIQUE_RULES].filter((x) => !AR[x])).toEqual([]);
   });
 });

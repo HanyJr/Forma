@@ -33,6 +33,7 @@ const dowShort = (d: number) => t(DOW_SHORT[d]);
 const round1 = (x: number) => Math.round(x * 10) / 10;
 
 function rating(id: string) {
+  if (EX_BY_ID[id]?.catalog) return { tier: '·', why: t('Not rated — from the full exercise library') };
   const r = ratingOf(id);
   return { tier: r.tier, why: t(WHY_TEXT[r.why]) };
 }
@@ -284,10 +285,11 @@ export function alternativesVM(exId: string, type?: SessionType, slotKey?: strin
   return swapChoices(exId, p, type, slotKey).slice(0, 8).map(({ ex: a, diff }) => ({ ...exRef(a), sensitive: a.avoid.some((l) => p.limitations.includes(l)), diff, diffLabel: t(DIFF_LABEL[diff]) }));
 }
 
-function kitLabel(ex: Exercise): string {
+function kitRaw(ex: Exercise): string {
   const eq = ex.equipment;
-  return t(eq.includes('machine') ? 'Machine' : eq.includes('cable') ? 'Cable' : eq.includes('barbell') ? 'Barbell' : eq.includes('dumbbell') ? 'Dumbbells' : eq.length === 0 || ex.load.kind === 'bodyweight' ? 'Bodyweight' : 'Other');
+  return eq.includes('machine') ? 'Machine' : eq.includes('cable') ? 'Cable' : eq.includes('barbell') || eq.includes('ezbar') ? 'Barbell' : eq.includes('dumbbell') ? 'Dumbbells' : eq.length === 0 || ex.load.kind === 'bodyweight' ? 'Bodyweight' : 'Other';
 }
+function kitLabel(ex: Exercise): string { return t(kitRaw(ex)); }
 
 /** Swap list for exercise #ei of the workout in progress: every exercise for the same main muscles
  *  (machines, cables, dumbbells, barbells, bodyweight), easiest first; then every other exercise, for a trainer's own pick. */
@@ -594,7 +596,30 @@ export function exerciseVM(id: string, type?: SessionType, slotKey?: string) {
       .map(([g, role]) => ({ group: g, label: t(GROUP_LABEL[g]), role, roleLabel: t(role === 'main' ? 'Main muscle' : 'Helper'), location: t(MUSCLE_INFO[g].where), job: t(MUSCLE_INFO[g].job), look: t(MUSCLE_INFO[g].look) })),
     history: hist.map((h) => ({ date: prettyDate(h.date), sets: h.log.sets.filter((s) => s.done).map((s) => `${s.weight || 'BW'}×${s.reps}`).join('  ') })),
     trend: strengthTrend(st, ex.id).map((x) => ({ date: x.date, y: x.e1rm })),
-    alts: alternativesVM(ex.id, type, slotKey).slice(0, 5),
+    alts: ex.catalog ? [] : alternativesVM(ex.id, type, slotKey).slice(0, 5),
+    catalog: !!ex.catalog,
+    photos: ex.photos ?? [],
+    addTo: sessionChoices(p).map((tp) => ({ id: tp, label: t(SESSION_TITLE[tp]) })),
+    inPlan: sessionChoices(p).filter((tp) => st.extras?.[tp]?.includes(ex.id)),
+  };
+}
+
+/** The session types in the current plan (Upper A, Lower A, …) */
+function sessionChoices(p: Profile): SessionType[] {
+  return [...new Set(sequenceFor(effectiveSplit(p), p.trainingDays.length))];
+}
+
+/** The whole exercise library for search: curated first, then the full catalog. */
+export function libraryVM() {
+  const p = getState().profile;
+  const all = Object.values(EX_BY_ID).sort((a, b) => Number(!!a.catalog) - Number(!!b.catalog) || a.name.localeCompare(b.name));
+  return {
+    groups: GROUP_ORDER.map((g) => ({ id: g, label: t(GROUP_LABEL[g]) })),
+    kits: ['Machine', 'Cable', 'Dumbbells', 'Barbell', 'Bodyweight', 'Other'].map((k) => ({ id: k, label: t(k) })),
+    items: all.map((e) => ({
+      id: e.id, name: e.name, anim: e.anim, primary: exText(e).primary, group: e.primary[0], kit: kitRaw(e), kitLabel: kitLabel(e),
+      curated: !e.catalog, blocked: !!p?.blockedExercises?.includes(e.id),
+    })),
   };
 }
 

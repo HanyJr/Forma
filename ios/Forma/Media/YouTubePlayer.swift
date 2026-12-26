@@ -122,6 +122,7 @@ struct ExerciseDemo: View {
     var exId: String = ""
     let anim: String
     let muscles: [String]
+    var photos: [String] = []
     let yt: String
     var start: Double = 0
     var end: Double? = nil
@@ -138,7 +139,7 @@ struct ExerciseDemo: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Seg(options: [("real", t("Photos")), ("animated", t("Animated")), ("video", t("Video"))], value: $mode).frame(maxWidth: 290)
+                Seg(options: yt.isEmpty ? [("real", t("Photos")), ("animated", t("Animated"))] : [("real", t("Photos")), ("animated", t("Animated")), ("video", t("Video"))], value: $mode).frame(maxWidth: 290)
                 Spacer()
                 if mode != store.media {
                     Button(t("Make default")) { store.act("setMedia", mode) }.font(.footnote.weight(.semibold)).foregroundStyle(Pulse.dim)
@@ -160,14 +161,17 @@ struct ExerciseDemo: View {
             case "real" where hasPhotos:
                 PhotoDemo(id: exId, compact: compact)
                 Text(t("Photos: free-exercise-db (public domain)")).font(.caption).foregroundStyle(Pulse.dim2)
+            case "real" where !photos.isEmpty:
+                RemotePhotoDemo(urls: photos, compact: compact)
+                Text(t("Photos: free-exercise-db (public domain) · loaded from the internet")).font(.caption).foregroundStyle(Pulse.dim2)
             default:
                 AnimatedDemo(anim: anim, muscles: muscles, compact: compact)
                 if failed && mode == "video" { Text(t("Video unavailable — showing the animated demo instead.")).font(.caption).foregroundStyle(Pulse.warn) }
-                else if mode == "real" && !hasPhotos { Text(t("No photos for this move yet — showing the animation.")).font(.caption).foregroundStyle(Pulse.dim) }
+                else if mode == "real" && !hasPhotos && photos.isEmpty { Text(t("No photos for this move yet — showing the animation.")).font(.caption).foregroundStyle(Pulse.dim) }
             }
         }
-        .onAppear { mode = store.media }
-        .onChange(of: yt) { failed = false; mode = store.media }
+        .onAppear { mode = store.media == "video" && yt.isEmpty ? "real" : store.media }
+        .onChange(of: yt) { failed = false; mode = store.media == "video" && yt.isEmpty ? "real" : store.media }
     }
 
     private func circleButton(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
@@ -176,5 +180,47 @@ struct ExerciseDemo: View {
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(label)
+    }
+}
+
+
+/// Start and end photos from the internet (library moves), cross-fading like PhotoDemo. Falls back to a message offline.
+struct RemotePhotoDemo: View {
+    let urls: [String]
+    var compact = false
+    @State private var images: [UIImage] = []
+    @State private var failed = false
+    @State private var start = Date()
+    var body: some View {
+        ZStack {
+            Color.black
+            if images.count >= 2 {
+                TimelineView(.animation) { tl in
+                    let x = tl.date.timeIntervalSince(start).truncatingRemainder(dividingBy: 4.2)
+                    let k: Double = x < 0.6 ? 0 : x < 1.8 ? (x - 0.6) / 1.2 : x < 2.4 ? 1 : 1 - (x - 2.4) / 1.8
+                    ZStack {
+                        Image(uiImage: images[0]).resizable().scaledToFit()
+                        Image(uiImage: images[1]).resizable().scaledToFit().opacity(k)
+                    }
+                }
+            } else if let first = images.first {
+                Image(uiImage: first).resizable().scaledToFit()
+            } else if failed {
+                Label(t("Photos need an internet connection"), systemImage: "wifi.slash").font(.footnote).foregroundStyle(.white.opacity(0.7))
+            } else { ProgressView().tint(.white) }
+        }
+        .aspectRatio(compact ? 16 / 10 : 3 / 2, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .task(id: urls) {
+            var out: [UIImage] = []
+            for u in urls.prefix(2) {
+                guard let url = URL(string: u) else { continue }
+                var req = URLRequest(url: url); req.cachePolicy = .returnCacheDataElseLoad
+                if let (d, _) = try? await URLSession.shared.data(for: req), let img = UIImage(data: d) { out.append(img) }
+            }
+            images = out
+            failed = out.isEmpty
+        }
+        .accessibilityLabel(t("Photo demonstration: start and end position"))
     }
 }

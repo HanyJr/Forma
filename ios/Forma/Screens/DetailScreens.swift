@@ -78,7 +78,8 @@ struct ExerciseScreen: View {
                     VStack(alignment: .leading, spacing: 14) {
                         Eyebrow(vm.eyebrow)
                         Text(vm.name).font(Typo.display(34)).displayCase()
-                        ExerciseDemo(exId: vm.id, anim: vm.anim, muscles: vm.highlight, yt: vm.video.yt, start: vm.video.start, end: vm.video.end, credit: vm.video.credit)
+                        ExerciseDemo(exId: vm.id, anim: vm.anim, muscles: vm.highlight, photos: vm.photos ?? [], yt: vm.video.yt, start: vm.video.start, end: vm.video.end, credit: vm.video.credit)
+                        if let addTo = vm.addTo, !addTo.isEmpty { addToWorkout(vm, addTo) }
                         if let w = vm.warning {
                             Card(style: .warn) { Text(t("Heads up")).font(.headline).foregroundStyle(Pulse.warn); Text(w).font(.subheadline).padding(.top, 4) }
                         }
@@ -167,6 +168,31 @@ struct ExerciseScreen: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(t("Close")) } }
         }
         .task { vm = await Core.shared.vm("exercise", Args.json(route.exId, route.type.orNull, route.slot.orNull)) }
+    }
+
+    /// Put this exercise into a day of the plan (e.g. the trainer asked for it), or take it out again.
+    @ViewBuilder private func addToWorkout(_ vm: ExerciseVM, _ addTo: [IdLabel]) -> some View {
+        let inPlan = vm.inPlan ?? []
+        VStack(alignment: .leading, spacing: 8) {
+            Menu {
+                ForEach(addTo) { s in
+                    if inPlan.contains(s.id) {
+                        Button(role: .destructive) { store.act("removeExtra", s.id, vm.id); Toast.shared.show(t("Removed from {d}", ["d": s.label])) } label: { Label(t("Remove from {d}", ["d": s.label]), systemImage: "minus.circle") }
+                    } else {
+                        Button { store.act("addExtra", s.id, vm.id); Native.haptic("success"); Toast.shared.show(t("Added to {d}", ["d": s.label])) } label: { Label(s.label, systemImage: "plus.circle") }
+                    }
+                }
+            } label: {
+                Label(t("Add to a workout"), systemImage: "plus").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(PulseButtonStyle(kind: .secondary))
+            if !inPlan.isEmpty {
+                Text(t("In your plan: {d}", ["d": addTo.filter { inPlan.contains($0.id) }.map(\.label).joined(separator: ", ")])).font(.footnote.weight(.semibold)).foregroundStyle(Pulse.accentText)
+            }
+            if vm.catalog == true {
+                Text(t("From the full exercise library: instructions are in English, and the animation shows a similar movement.")).font(.caption).foregroundStyle(Pulse.dim)
+            }
+        }
     }
 
     private func section<C: View>(_ title: String, @ViewBuilder _ c: () -> C) -> some View {

@@ -167,6 +167,7 @@ struct ExerciseVM: Decodable {
     let setup: String; let steps: [String]; let breathing: String; let rom: String; let mistakes: [String]; let safety: [String]
     let warning: String?; let video: Video; let highlight: [String]; let history: [Hist]; let trend: [DatePoint]; let alts: [AltEx]
     let musclesIntro: String?; let muscles: [MuscleVM]?; let formTip: String?
+    let catalog: Bool?; let photos: [String]?; let addTo: [IdLabel]?; let inPlan: [String]?
 }
 
 struct RoutineVM: Decodable {
@@ -214,3 +215,9 @@ struct OnboardingVM: Decodable {
 
 /// Numbers read from a photo of an InBody sheet (any may be missing).
 struct InBodyParse: Decodable { let weight: Double?; let smm: Double?; let fatKg: Double?; let fatPct: Double?; let bmr: Double?; let visceral: Double? }
+
+/// Every exercise for search (curated first, then the full library).
+struct LibraryVM: Decodable {
+    struct Item: Decodable, Hashable, Identifiable { let id: String; let name: String; let anim: String; let primary: String; let group: String; let kit: String; let kitLabel: String; let curated: Bool; let blocked: Bool }
+    let groups: [IdLabel]; let kits: [IdLabel]; let items: [Item]
+}

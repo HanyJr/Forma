@@ -52,3 +52,20 @@ describe("following the trainer's plan", () => {
     for (const id of ['machine-press', 'cable-fly', 'db-bench', 'push-up']) expect(ids).toContain(id);
   });
 });
+
+describe('full exercise library', () => {
+  it('has the whole catalog, never auto-picks it, and lets the user add any exercise to a day', async () => {
+    const { CATALOG } = await import('../src/data/exercises');
+    expect(CATALOG.length).toBeGreaterThan(800);
+    const s = { ...emptyState(), profile: { ...defaultProfile(), experience: 'intermediate' as const } };
+    const auto = ['upperA', 'lowerA', 'upperB', 'lowerB'].flatMap((t) => buildSession(t as any, s, '2027-03-01').exercises);
+    expect(auto.some((e) => e.exercise.catalog)).toBe(false);
+    expect(swapChoices('bench-press', s.profile!).some((c) => c.ex.catalog)).toBe(false);
+    const pick = CATALOG.find((e) => /hack squat/i.test(e.name) && e.equipment.every((q) => s.profile!.equipment.includes(q)))!;
+    expect(pick).toBeTruthy();
+    const withExtra = { ...s, extras: { lowerA: [pick.id] } };
+    const ids = buildSession('lowerA', withExtra, '2027-03-01').exercises.map((e) => e.exercise.id);
+    expect(ids).toContain(pick.id);
+    for (const e of CATALOG) { expect(e.primary.length).toBeGreaterThan(0); expect(e.name).toBeTruthy(); }
+  });
+});

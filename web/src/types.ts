@@ -109,6 +109,8 @@ export interface AppState {
   /** Recent automatic exercise changes, for the Today card */
   smartLog?: SmartEvent[];
   /** Slots where the user undid an automatic step: slot -> the exercise they chose to keep */
+  /** Exercises added to a session by hand (e.g. the trainer's picks), by session type */
+  extras?: Partial<Record<SessionType, string[]>>;
   /** InBody scans, oldest first */
   inbody?: InBodyScan[];
   declined?: Record<string, string>;

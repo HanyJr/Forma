@@ -33,6 +33,11 @@ export interface Exercise {
   timed?: boolean;
   unilateral?: boolean;
   musclesText: { primary: string; secondary: string };
+  /** From the full library: searchable and addable, never picked automatically */
+  catalog?: boolean;
+  category?: string;
+  /** Remote demo photos (library moves) */
+  photos?: string[];
 }
 
 // Video sources were located and matched by title to each exercise (Dec 2026).
@@ -800,7 +805,11 @@ export const EXERCISES: Exercise[] = [
   },
 ];
 
-export const EX_BY_ID: Record<string, Exercise> = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+/** The curated exercises plus the full library (catalog), by id */
+export const CATALOG: Exercise[] = catalogExercises(EXERCISES);
+export const EX_BY_ID: Record<string, Exercise> = Object.fromEntries([...EXERCISES, ...CATALOG].map((e) => [e.id, e]));
+
+import { catalogExercises } from './catalog';
 
 export const GROUP_LABEL: Record<Group, string> = {
   chest: 'Chest', back: 'Back', frontDelts: 'Front delts', sideDelts: 'Side delts', rearDelts: 'Rear delts', biceps: 'Biceps', triceps: 'Triceps',

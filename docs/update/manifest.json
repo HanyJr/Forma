@@ -1,9 +1,9 @@
 {
- "version": "1.5.0",
+ "version": "1.5.1",
  "minShell": 2,
- "url": "forma-1.5.0.html",
- "sha256": "7f6853e196fca58a96a6b11db1e2a43699427efbc4e014dc418530d9aff6823c",
- "size": 1027283,
- "notes": "Forma 1.5 — beginner friendly, cleaner, smarter.\n• Technique phase for beginners: the first 6 weeks use 10–15 reps on every exercise, and the main lifts start on dumbbells and machines. A form tip on every exercise, plus 6 safety rules in the workout.\n• Cleaner Today screen: just your workout, the week and one tip. Food, weight, check-in and notes sit under \"More for today\".\n• Swap button right on every exercise. Replacements train the same main muscles, easiest first, marked Easier / Similar / Harder.\n• Smart exercise changes: too hard two sessions in a row (or pain twice) → an easier exercise for the same muscles, and the original comes back once you're stronger. Undo anytime, or turn it off in Settings.\n• InBody: photograph your result sheet (read on the phone) or type the numbers. Calories come from your lean mass, each new scan shows how much of your gain was muscle vs fat, and a weaker arm or leg gets one-side-first work.\n• Follow your trainer: the swap list now shows every exercise for the same muscles (machine, cable, dumbbells, barbell, bodyweight) plus all other exercises, and you can remove an exercise from your plan for good — bring it back any time in Settings.\n• Muscles you train: a front/back body drawing on every exercise with what each muscle does.\n• Programme checked against current research: 90 s rest on smaller exercises, overhead triceps work, fewer planned easy weeks for beginners.",
+ "url": "forma-1.5.1.html",
+ "sha256": "ecd7e30bf6d0081de33d3389c2395ef44dbaa47fb5f0e1d336a8104ec83af650",
+ "size": 1799360,
+ "notes": "Forma 1.5.1 — the full exercise library.\n• Exercise library (Plan tab): search 930+ exercises by name, muscle or equipment — every machine, cable, dumbbell, barbell, kettlebell, band and bodyweight move.\n• Add any exercise to a workout day (e.g. your trainer's picks) from its page, and take it out again any time. Forma never adds library moves by itself.\n• Swap now has a search box across every exercise.\n• Library moves show start/end photos (loaded from the internet) with English instructions.",
  "ipa": "https://github.com/HanyJr/Forma/releases/latest"
 }

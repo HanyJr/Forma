@@ -66,6 +66,19 @@ struct PlanScreen: View {
                             }
                             Text(t("Order: big multi-joint lifts first while you’re fresh, smaller isolation work last.")).font(.footnote).foregroundStyle(Pulse.dim).padding(8)
                         }
+                        NavigationLink { LibraryScreen() } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "books.vertical.fill").font(.title3).foregroundStyle(Pulse.accentText).frame(width: 40, height: 40).background(Pulse.accentSoft, in: Circle())
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(t("Exercise library")).font(.headline).foregroundStyle(Pulse.text)
+                                    Text(t("Search every exercise and add your trainer’s picks to your plan")).font(.footnote).foregroundStyle(Pulse.dim)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(Pulse.dim2)
+                            }
+                            .padding(16).background { GlassSurface() }
+                        }
+                        .buttonStyle(PressStyle())
                         Card(style: .outlined) {
                             Text(t("MY RECOMMENDATION")).font(.caption.weight(.heavy)).foregroundStyle(Pulse.accentText)
                             Text(vm.rec.title + (vm.rec.isCurrent ? " ✓" : "")).font(.headline).padding(.top, 6)
@@ -213,6 +226,74 @@ struct BodyFigure: View {
             RoundedRectangle(cornerRadius: 8 * s).fill(fill).frame(width: 13 * s, height: 64 * s).offset(x: 73 * s, y: 44 * s)
             RoundedRectangle(cornerRadius: 9 * s).fill(fill).frame(width: 17 * s, height: 100 * s).offset(x: 32 * s, y: 108 * s)
             RoundedRectangle(cornerRadius: 9 * s).fill(fill).frame(width: 17 * s, height: 100 * s).offset(x: 51 * s, y: 108 * s)
+        }
+    }
+}
+
+
+// MARK: - Exercise library (search everything, add to the plan)
+
+struct LibraryScreen: View {
+    @Environment(AppStore.self) private var store
+    @State private var vm: LibraryVM?
+    @State private var query = ""
+    @State private var group: String?
+    @State private var kit: String?
+    @State private var exercise: ExerciseRoute?
+
+    var body: some View {
+        List {
+            if let vm {
+                Section {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            Chip(label: t("All muscles"), on: group == nil) { group = nil }
+                            ForEach(vm.groups) { g in Chip(label: g.label, on: group == g.id) { group = group == g.id ? nil : g.id } }
+                        }
+                    }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            Chip(label: t("Any equipment"), on: kit == nil) { kit = nil }
+                            ForEach(vm.kits) { k in Chip(label: k.label, on: kit == k.id) { kit = kit == k.id ? nil : k.id } }
+                        }
+                    }
+                }
+                .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                let items = filtered(vm.items)
+                Section {
+                    ForEach(items.prefix(300)) { e in
+                        Button { exercise = ExerciseRoute(id: e.id) } label: {
+                            HStack(spacing: 12) {
+                                AnimThumb(anim: e.anim)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(e.name).font(.subheadline.weight(.semibold)).foregroundStyle(e.blocked ? Pulse.dim : Pulse.text)
+                                    Text(e.primary).font(.caption).foregroundStyle(Pulse.dim).lineLimit(1)
+                                    HStack(spacing: 6) {
+                                        Badge(text: e.kitLabel)
+                                        if e.curated { Badge(text: t("Forma pick"), kind: "accent") }
+                                        if e.blocked { Badge(text: t("Removed"), kind: "warn") }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if items.count > 300 { Text(t("Showing 300 of {n} — search or filter to narrow it down.", ["n": items.count])).font(.footnote).foregroundStyle(Pulse.dim) }
+                    if items.isEmpty { Text(t("No exercise matches. Try another word, like “curl” or “press”.")).font(.footnote).foregroundStyle(Pulse.dim) }
+                } header: { Text(t("{n} exercises", ["n": items.count])) }
+            } else { ProgressView() }
+        }
+        .searchable(text: $query, prompt: t("Search exercises"))
+        .navigationTitle(t("Exercise library"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: store.rev) { vm = await Core.shared.vm("library") }
+        .sheet(item: $exercise) { ExerciseScreen(route: $0) }
+    }
+
+    private func filtered(_ all: [LibraryVM.Item]) -> [LibraryVM.Item] {
+        let words = query.lowercased().split(separator: " ").map(String.init)
+        return all.filter { e in
+            (group == nil || e.group == group) && (kit == nil || e.kit == kit) &&
+            words.allSatisfy { w in e.name.lowercased().contains(w) || e.primary.lowercased().contains(w) }
         }
     }
 }

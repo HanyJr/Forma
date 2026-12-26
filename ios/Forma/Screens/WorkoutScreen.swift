@@ -574,19 +574,22 @@ struct SwapPicker: View {
     let onPick: (AltEx) -> Void
     @State private var alts: [AltEx]?
     @State private var showAll = false
+    @State private var query = ""
     var body: some View {
         NavigationStack {
             List {
                 if let alts {
-                    let same = alts.filter { $0.group != "other" }
-                    let others = alts.filter { $0.group == "other" }
+                    let words = query.lowercased().split(separator: " ").map(String.init)
+                    let hit: (AltEx) -> Bool = { a in words.allSatisfy { w in a.name.lowercased().contains(w) || a.primary.lowercased().contains(w) } }
+                    let same = alts.filter { $0.group != "other" && hit($0) }
+                    let others = alts.filter { $0.group == "other" && hit($0) }
                     Section {
                         if same.isEmpty { Text(t("No alternatives with your current equipment.")).foregroundStyle(Pulse.dim) }
                         ForEach(same) { row($0) }
                     } header: { Text(t("Same main muscles · easiest first")) }
                     if !others.isEmpty {
                         Section {
-                            if showAll { ForEach(others) { row($0) } }
+                            if showAll || !query.isEmpty { ForEach(others.prefix(300)) { row($0) } }
                             else {
                                 Button { withAnimation(Pulse.spring) { showAll = true } } label: {
                                     Label(t("Show all exercises ({n})", ["n": others.count]), systemImage: "list.bullet").font(.subheadline.weight(.semibold))
@@ -596,6 +599,7 @@ struct SwapPicker: View {
                     }
                 } else { ProgressView() }
             }
+            .searchable(text: $query, prompt: t("Search all exercises"))
             .navigationTitle(t("Swap for") + " " + (e?.ex.name ?? ""))
             .navigationBarTitleDisplayMode(.inline)
         }

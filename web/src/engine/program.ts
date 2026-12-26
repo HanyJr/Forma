@@ -201,6 +201,13 @@ export function hasPostureWork(p: Profile) {
 }
 
 /** The session template, adjusted for this person: posture work for rounded shoulders, extra sets for priority muscles. */
+/** Exercises the user added to this session (e.g. from the trainer). Kept even when time is short. */
+function extraSlots(state: Pick<AppState, 'extras'>, type: SessionType): Slot[] {
+  return (state.extras?.[type] ?? []).filter((id) => EX_BY_ID[id]).map((id) => ({
+    key: 'extra-' + id, role: EX_BY_ID[id].compound ? 'secondary' as Role : 'accessory' as Role, options: [id], keep: true,
+  }));
+}
+
 export function slotsFor(type: SessionType, p: Profile): Slot[] {
   let slots = SLOTS[type].map((x) => ({ ...x }));
   if (hasPostureWork(p)) {
@@ -245,7 +252,7 @@ export function alternativesFor(exId: string, p: Profile, type?: SessionType, ke
   const ids = new Set<string>();
   if (type && key) slotOptions(type, key).forEach((i) => ids.add(i));
   ex?.alts.forEach((i) => ids.add(i));
-  Object.values(EX_BY_ID).forEach((e) => { if (ex && e.pattern === ex.pattern) ids.add(e.id); });
+  Object.values(EX_BY_ID).forEach((e) => { if (ex && !e.catalog && e.pattern === ex.pattern) ids.add(e.id); });
   ids.delete(exId);
   return [...ids].map((i) => EX_BY_ID[i]).filter((e) => e && exerciseAllowed(e, p, false))
     .sort((a, b) => Number(exerciseAllowed(b, p)) - Number(exerciseAllowed(a, p)) || TIER_ORDER[ratingOf(a.id).tier] - TIER_ORDER[ratingOf(b.id).tier]);
@@ -277,7 +284,7 @@ export function swapChoices(exId: string, p: Profile, type?: SessionType, key?: 
   const ids = new Set<string>();
   if (type && key) slotOptions(type, key).forEach((i) => ids.add(i));
   ex.alts.forEach((i) => ids.add(i));
-  Object.values(EX_BY_ID).forEach((e) => { if (e.pattern === ex.pattern || e.primary.some((m) => main.includes(m))) ids.add(e.id); });
+  Object.values(EX_BY_ID).forEach((e) => { if (!e.catalog && (e.pattern === ex.pattern || e.primary.some((m) => main.includes(m)))) ids.add(e.id); });
   ids.delete(exId);
   const base = difficulty(ex);
   const rank: Record<SwapDiff, number> = { easier: 0, similar: 1, harder: 2 };
@@ -444,7 +451,7 @@ export function buildSession(type: SessionType, state: AppState, date: string): 
   const out: PlannedExercise[] = [];
   const keep = new Set<string>();
   const sore = activeJoints(state.joints, date, dayDiff);
-  for (const slot of slotsFor(type, p)) {
+  for (const slot of [...slotsFor(type, p), ...extraSlots(state, type)]) {
     const sk = slotKey(type, slot.key);
     let exId = state.swaps[sk];
     // technique phase: the main lifts start on dumbbells / machines (no bar to balance), barbell versions come after
