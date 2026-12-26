@@ -38,6 +38,7 @@ struct TodayScreen: View {
                         if vm.posture { postureCard }
                         if vm.photos.due { photoCard(vm) }
                         if let s = vm.session, vm.mode == "train" || vm.mode == "rest" { exercises(s) }
+                        if let sm = vm.smart, !sm.isEmpty { smartCard(sm) }
                         if !vm.proposals.isEmpty { proposals(vm) }
                         nutrition(vm)
                         notes(vm)
@@ -351,6 +352,31 @@ struct TodayScreen: View {
                     Text(t("Can’t manage the new weight? Tap “Couldn’t lift it” in the workout — the app goes back and waits.")).font(.footnote).foregroundStyle(Pulse.dim).padding(.top, 8)
                 }
                 .padding(.top, 12)
+            }
+        }
+    }
+
+    /// Automatic exercise changes: easier versions in force (with undo) and originals that came back.
+    private func smartCard(_ items: [SmartVM]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionTitle(t("Smart changes"))
+            Card {
+                ForEach(items) { m in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 10) {
+                            Image(systemName: m.kind == "back" ? "arrow.up.circle.fill" : "arrow.down.right.circle.fill")
+                                .font(.title3).foregroundStyle(m.kind == "back" ? Pulse.accentText : Pulse.warn)
+                            Text(m.title).font(.headline).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Text(m.text).font(.footnote).foregroundStyle(Pulse.dim).fixedSize(horizontal: false, vertical: true)
+                        if let slot = m.undo, let label = m.undoLabel {
+                            Button(label) { store.act("undoEasier", slot); Toast.shared.show(t("Done — back to your original exercise")) }
+                                .buttonStyle(.smallSecondary).padding(.top, 4)
+                        }
+                    }
+                    .padding(.vertical, 8)
+                    if m.id != items.last?.id { Divider().overlay(Pulse.line) }
+                }
             }
         }
     }

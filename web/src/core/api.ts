@@ -17,7 +17,7 @@ type Fn = (...a: any[]) => unknown;
 const VMS: Record<string, Fn> = {
   today: V.todayVM, workout: V.workoutVM, plan: V.planVM, bodyMap: V.bodyMapVM, nutrition: V.nutritionVM, food: V.foodVM, shake: V.shakeVM,
   progress: V.progressVM, photos: V.photosVM, exercise: V.exerciseVM, routine: V.routineByKind, coach: V.coachVM, settings: V.settingsVM,
-  finish: V.finishVM, summary: V.summaryVM, alternatives: V.alternativesVM, photoWeight: V.photoWeight, onboarding: V.onboardingVM, meta: V.metaVM,
+  finish: V.finishVM, summary: V.summaryVM, alternatives: V.alternativesVM, swapFor: V.swapForVM, photoWeight: V.photoWeight, onboarding: V.onboardingVM, meta: V.metaVM,
 };
 
 function sync() {

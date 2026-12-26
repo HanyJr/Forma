@@ -4,6 +4,7 @@ import { nextAdj } from '../engine/feedback';
 import { addDays, dayDiff, isoDate, setWeekStart, startOfWeek } from '../engine/dates';
 import { buildSession, effectiveSplit, nextSessionType, sequenceFor, todayPlan, trainingDaysForWeek, weekInfo } from '../engine/program';
 import { needsReview, runWeeklyReview } from '../engine/review';
+import { applySmartSteps } from '../engine/smart';
 import type { AppState, ExerciseLog, MuscleCheck, PhotoSet, Profile, Proposal, SessionType, SkipReason, WorkoutLog } from '../types';
 import { deleteAllPhotos, deletePhoto } from './photos';
 import { defaultHealth, emptyState } from './defaults';
@@ -80,6 +81,13 @@ export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().to
 // ---------------------------------------------------------------------------
 // Actions
 // ---------------------------------------------------------------------------
+function dropKey<T>(o: Record<string, T> | undefined, k: string): Record<string, T> | undefined {
+  if (!o || !(k in o)) return o;
+  const c = { ...o };
+  delete c[k];
+  return c;
+}
+
 export const actions = {
   completeOnboarding(p: Profile) {
     setState((s) => ({ ...s, profile: p, programStart: s.profile ? s.programStart : isoDate(), weights: s.weights.length ? s.weights : [{ date: isoDate(), kg: p.weightKg }] }));
@@ -154,7 +162,7 @@ export const actions = {
       const a = structuredClone(s.active);
       const ex = a.exercises[ei];
       const nx = EX_BY_ID[newId];
-      const st = { ...s, active: a, swaps: always ? { ...s.swaps, [ex.slot]: newId } : s.swaps };
+      const st = { ...s, active: a, swaps: always ? { ...s.swaps, [ex.slot]: newId } : s.swaps, easier: always ? dropKey(s.easier, ex.slot) : s.easier };
       // recompute target weight for the new exercise
       // weight lookup always plans with the swap applied, even when it is only for today
       const plan = buildSession(a.sessionType, { ...st, swaps: { ...s.swaps, [ex.slot]: newId }, active: null }, a.date).exercises.find((e) => e.exercise.id === newId);
@@ -163,7 +171,15 @@ export const actions = {
       return st;
     });
   },
-  swapSlot(slot: string, newId: string) { setState((s) => ({ ...s, swaps: { ...s.swaps, [slot]: newId } })); },
+  swapSlot(slot: string, newId: string) { setState((s) => ({ ...s, swaps: { ...s.swaps, [slot]: newId }, easier: dropKey(s.easier, slot) })); },
+  /** Undo an automatic easier step: go back to the original and don't step down again for it */
+  undoEasier(slot: string) {
+    setState((s) => {
+      const step = s.easier?.[slot];
+      if (!step) return s;
+      return { ...s, swaps: { ...s.swaps, [slot]: step.from }, easier: dropKey(s.easier, slot), declined: { ...(s.declined ?? {}), [slot]: step.from } };
+    });
+  },
   finishWorkout(rating?: number, checks: MuscleCheck[] = [], joints: Limitation[] = []) {
     let changes: { group: Group; delta: number }[] = [];
     setState((s) => {
@@ -175,7 +191,7 @@ export const actions = {
       const r = nextAdj(s, checks, wk, learning);
       changes = r.changes;
       const jr = joints.map((joint) => ({ date: done.date, joint }));
-      return { ...s, active: null, workouts: [...s.workouts, done], seq: seqType === done.sessionType ? s.seq + 1 : s.seq, setAdj: r.setAdj, easyNext: undefined, joints: [...(s.joints ?? []).filter((x) => dayDiff(x.date, done.date) < 60), ...jr] };
+      return applySmartSteps({ ...s, active: null, workouts: [...s.workouts, done], seq: seqType === done.sessionType ? s.seq + 1 : s.seq, setAdj: r.setAdj, easyNext: undefined, joints: [...(s.joints ?? []).filter((x) => dayDiff(x.date, done.date) < 60), ...jr] }, done);
     });
     native.keepAwake(false);
     return changes;
@@ -308,7 +324,7 @@ function applyAction(s: AppState, pr: Proposal): AppState {
           if (e) { slot = e.slot; break; }
         }
       }
-      return slot ? { ...s, swaps: { ...s.swaps, [slot]: a.to } } : s;
+      return slot ? { ...s, swaps: { ...s.swaps, [slot]: a.to }, easier: dropKey(s.easier, slot) } : s;
     }
     case 'days': return { ...s, profile: { ...p, trainingDays: a.days } };
     case 'weekDays': return { ...s, weekOverride: { weekStart: a.weekStart, days: a.days } };

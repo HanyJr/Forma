@@ -40,6 +40,8 @@ export interface Profile {
   shake: { enabled: boolean; items: ShakeItem[]; name: string };
   calorieAdjust: number;        // kcal added by approved weekly reviews
   volumeAdjust: number;         // multiplier on sets from approved reviews (1 = normal)
+  /** Automatic easier exercise when one is too hard (default on) */
+  smartSteps?: boolean;
   units: 'kg';
   weekStartsOn: number;         // 6 = Saturday
   health: Health;
@@ -85,12 +87,22 @@ export interface WeeklyReview { id: string; weekStart: string; createdAt: string
 
 export interface ChatMsg { role: 'user' | 'coach'; text: string; at: number; proposals?: string[] }
 
+/** An exercise that was too hard, temporarily replaced by an easier one for the same muscles */
+export interface EasierStep { from: string; to: string; since: string; reason: 'hard' | 'pain' }
+export interface SmartEvent { date: string; slot: string; from: string; to: string; kind: 'easier' | 'back'; reason?: 'hard' | 'pain' }
+
 export interface AppState {
   version: 1;
   profile: Profile | null;
   programStart: string;          // ISO date (Monday-aligned not required)
   seq: number;                   // number of sessions completed/skipped (rotation pointer)
   swaps: Record<string, string>; // slotKey -> exerciseId
+  /** Smart easier steps by slot (the swap itself lives in `swaps`) */
+  easier?: Record<string, EasierStep>;
+  /** Recent automatic exercise changes, for the Today card */
+  smartLog?: SmartEvent[];
+  /** Slots where the user undid an automatic step: slot -> the exercise they chose to keep */
+  declined?: Record<string, string>;
   workouts: WorkoutLog[];
   active: WorkoutLog | null;
   weights: WeightEntry[];

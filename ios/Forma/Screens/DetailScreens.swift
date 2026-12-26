@@ -80,12 +80,17 @@ struct ExerciseScreen: View {
                         if let w = vm.warning {
                             Card(style: .warn) { Text(t("Heads up")).font(.headline).foregroundStyle(Pulse.warn); Text(w).font(.subheadline).padding(.top, 4) }
                         }
-                        Card {
-                            HStack(alignment: .top) {
-                                VStack(alignment: .leading, spacing: 4) { Eyebrow(t("TARGET MUSCLES")); Text(vm.primary).font(.headline) }.frame(maxWidth: .infinity, alignment: .leading)
-                                VStack(alignment: .leading, spacing: 4) { Eyebrow(t("SECONDARY")); Text(vm.secondary).font(.subheadline).foregroundStyle(Pulse.dim) }.frame(maxWidth: .infinity, alignment: .leading)
+                        if let ms = vm.muscles, !ms.isEmpty {
+                            MusclesCard(intro: vm.musclesIntro ?? "", muscles: ms)
+                        } else {
+                            Card {
+                                HStack(alignment: .top) {
+                                    VStack(alignment: .leading, spacing: 4) { Eyebrow(t("TARGET MUSCLES")); Text(vm.primary).font(.headline) }.frame(maxWidth: .infinity, alignment: .leading)
+                                    VStack(alignment: .leading, spacing: 4) { Eyebrow(t("SECONDARY")); Text(vm.secondary).font(.subheadline).foregroundStyle(Pulse.dim) }.frame(maxWidth: .infinity, alignment: .leading)
+                                }
                             }
-                            Divider().overlay(Pulse.line).padding(.vertical, 12)
+                        }
+                        Card {
                             Eyebrow(t("MUSCLE-BUILDING RATING"))
                             TierBadge(rating: vm.rating, showWhy: true).padding(.top, 6)
                         }
@@ -125,6 +130,7 @@ struct ExerciseScreen: View {
                                         AnimThumb(anim: a.anim)
                                         VStack(alignment: .leading, spacing: 3) {
                                             HStack(spacing: 6) { TierBadge(rating: a.rating); Text(a.name).font(.subheadline.weight(.semibold)) }
+                                            if let d = a.diff, let l = a.diffLabel { Badge(text: l, kind: d == "easier" ? "accent" : d == "harder" ? "warn" : "plain") }
                                             Text(a.primary + (a.sensitive ? " · " + t("may bother a sensitive area") : "")).font(.footnote).foregroundStyle(Pulse.dim)
                                         }
                                         Spacer()
@@ -239,4 +245,73 @@ struct RoutineScreen: View {
         if !keepRunning { running = false }
     }
     private func next(_ vm: RoutineVM) { if i < vm.moves.count - 1 { i += 1; reset() } }
+}
+
+
+// MARK: - Muscles worked (body drawing + plain explanation)
+
+/// Front and back body with the exercise's main muscles in full colour and helpers lighter.
+/// Tap a muscle (on the body or in the list) to read what it is, what it does and why it matters.
+struct MusclesCard: View {
+    let intro: String
+    let muscles: [MuscleVM]
+    @State private var selected: String?
+
+    var body: some View {
+        let levels = Dictionary(muscles.map { ($0.group, $0.role == "main" ? 1.0 : 0.35) }, uniquingKeysWith: { max($0, $1) })
+        Card {
+            Eyebrow(t("MUSCLES YOU TRAIN"))
+            Text(intro).font(.subheadline).padding(.top, 6).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: 18) {
+                VStack(spacing: 6) {
+                    BodyFigure(side: .front, levels: levels, selected: $selected)
+                    Text(t("Front view")).font(.caption).foregroundStyle(Pulse.dim)
+                }
+                VStack(spacing: 6) {
+                    BodyFigure(side: .back, levels: levels, selected: $selected)
+                    Text(t("Back view")).font(.caption).foregroundStyle(Pulse.dim)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 230)
+            .environment(\.layoutDirection, .leftToRight)
+            .padding(.top, 12)
+            HStack(spacing: 14) {
+                legend(Pulse.accent, t("Main muscle"))
+                legend(Pulse.accent.opacity(0.4), t("Helper"))
+            }
+            .font(.caption).foregroundStyle(Pulse.dim).padding(.top, 8)
+            ForEach(muscles) { m in
+                let open = selected == m.group
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 10) {
+                        Circle().fill(m.role == "main" ? Pulse.accent : Pulse.accent.opacity(0.4)).frame(width: 10, height: 10)
+                        Text(m.label).font(.headline)
+                        Badge(text: m.roleLabel, kind: m.role == "main" ? "accent" : "plain")
+                        Spacer()
+                        Image(systemName: "chevron.down").font(.footnote.weight(.bold)).foregroundStyle(Pulse.dim)
+                            .rotationEffect(.degrees(open ? 180 : 0))
+                    }
+                    Text(m.location).font(.footnote).foregroundStyle(Pulse.dim).fixedSize(horizontal: false, vertical: true)
+                    if open {
+                        VStack(alignment: .leading, spacing: 6) {
+                            (Text(t("What it does") + ": ").bold() + Text(m.job)).font(.subheadline)
+                            (Text(t("Why it matters") + ": ").bold() + Text(m.look)).font(.subheadline)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
+                }
+                .padding(.vertical, 10)
+                .contentShape(Rectangle())
+                .onTapGesture { Native.haptic("light"); withAnimation(Pulse.snappy) { selected = open ? nil : m.group } }
+                .accessibilityAddTraits(.isButton)
+                if m.id != muscles.last?.id { Divider().overlay(Pulse.line) }
+            }
+        }
+    }
+
+    private func legend(_ c: Color, _ s: String) -> some View {
+        HStack(spacing: 5) { RoundedRectangle(cornerRadius: 3).fill(c).frame(width: 12, height: 12); Text(s) }
+    }
 }

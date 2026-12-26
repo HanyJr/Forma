@@ -45,6 +45,12 @@ struct SettingsScreen: View {
                             }
                         }
 
+                        SectionTitle(t("Training"))
+                        Card {
+                            Toggle(t("Smart exercise changes"), isOn: Binding(get: { vm.smartSteps ?? true }, set: { store.act("updateProfile", ["smartSteps": $0]) })).tint(Pulse.accent)
+                            Text(t("When an exercise is too hard two sessions in a row (or hurts twice), Forma switches to an easier one for the same muscles, then brings the original back once you’re stronger.")).font(.footnote).foregroundStyle(Pulse.dim).padding(.top, 6)
+                        }
+
                         NavigationLink { GlossaryScreen() } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: "character.book.closed.fill").font(.title3).foregroundStyle(Pulse.accentText).frame(width: 40, height: 40).background(Pulse.accentSoft, in: Circle())

@@ -4,7 +4,9 @@ import Foundation
 
 struct Rating: Decodable, Hashable { let tier: String; let why: String }
 struct ExRef: Decodable, Hashable, Identifiable { let id: String; let name: String; let anim: String; let primary: String; let rating: Rating }
-struct AltEx: Decodable, Hashable, Identifiable { let id: String; let name: String; let anim: String; let primary: String; let rating: Rating; let sensitive: Bool }
+struct AltEx: Decodable, Hashable, Identifiable { let id: String; let name: String; let anim: String; let primary: String; let rating: Rating; let sensitive: Bool; let diff: String?; let diffLabel: String? }
+struct SmartVM: Decodable, Hashable, Identifiable { let id: String; let kind: String; let title: String; let text: String; let undo: String?; let undoLabel: String? }
+struct MuscleVM: Decodable, Hashable, Identifiable { var id: String { group }; let group: String; let label: String; let role: String; let roleLabel: String; let location: String; let job: String; let look: String }
 struct IdLabel: Decodable, Hashable, Identifiable { let id: String; let label: String }
 struct Option: Decodable, Hashable, Identifiable { let id: String; let label: String; let hint: String? }
 struct DatePoint: Decodable, Hashable { let date: String; let y: Double }
@@ -44,7 +46,7 @@ struct TodayVM: Decodable {
     let session: Session?; let week: Week; let protein: Int; let kcal: Int; let carbs: Int; let fat: Int
     let weight: Weight; let nutritionCheck: String?; let checks: Checks; let notes: [NoteVM]; let posture: Bool; let photos: Photos
     let review: [String]; let proposals: [ProposalVM]; let readinessAsked: Bool
-    let skip: SkipVM; let easyNext: String?
+    let skip: SkipVM; let easyNext: String?; let smart: [SmartVM]?
 }
 
 struct SkipVM: Decodable {
@@ -157,6 +159,7 @@ struct ExerciseVM: Decodable {
     let id: String; let name: String; let anim: String; let primary: String; let rating: Rating; let eyebrow: String; let secondary: String
     let setup: String; let steps: [String]; let breathing: String; let rom: String; let mistakes: [String]; let safety: [String]
     let warning: String?; let video: Video; let highlight: [String]; let history: [Hist]; let trend: [DatePoint]; let alts: [AltEx]
+    let musclesIntro: String?; let muscles: [MuscleVM]?
 }
 
 struct RoutineVM: Decodable {
@@ -172,7 +175,7 @@ struct CoachVM: Decodable {
 
 struct SettingsVM: Decodable {
     let theme: String; let lang: String; let media: String; let name: String; let body: String; let level: String; let days: String
-    let session: String; let calorieAdjust: Double; let weekStartsOn: Int; let sources: [String]
+    let session: String; let calorieAdjust: Double; let weekStartsOn: Int; let sources: [String]; let smartSteps: Bool?
 }
 
 // MARK: - Profile (edited in setup, sent back to the engine as-is)
@@ -187,6 +190,7 @@ struct Profile: Codable, Hashable {
     var equipment: [String]; var limitations: [String]; var splitPref: String; var activity: String; var mealsPerDay: Int
     var lactoseFree: Bool; var excludedFoods: [String]; var foodSwaps: [String: String]
     var shake: Shake; var calorieAdjust: Double; var volumeAdjust: Double; var units: String; var weekStartsOn: Int; var health: Health
+    var smartSteps: Bool?
     struct Shake: Codable, Hashable { var enabled: Bool; var items: [ShakeItem]; var name: String }
 }
 

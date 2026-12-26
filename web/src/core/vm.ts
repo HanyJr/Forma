@@ -9,11 +9,13 @@ import { cooldown, postureRoutine, warmup, warmupSets, type Routine } from '../d
 import { addDays, dayDiff, DOW_LONG, DOW_SHORT, longDate, monthYear, prettyDate, startOfWeek } from '../engine/dates';
 import { musclesToCheck } from '../engine/feedback';
 import { healthNotes, routineOpts } from '../engine/health';
+import { STRONG_NEEDED, strongCount } from '../engine/smart';
+import { MUSCLE_INFO } from '../data/muscles';
 import { alternatives, buildWeek, foodAllowed, GOAL_INFO, groceryList, lactoseNotes, targets } from '../engine/nutrition';
 import { photoStatus, POSES, sortedSets, weightNear, measuresNear } from '../engine/photos';
 import { platesPerSide, plateText } from '../engine/plates';
 import {
-  alternativesFor, buildSession, e1rm, effectiveSplit, hasPostureWork, JOINT_LABEL, nextLoadStep, perMuscleFrequency, recommendSplit, SESSION_FOCUS, SESSION_TITLE,
+  alternativesFor, swapChoices, buildSession, e1rm, effectiveSplit, hasPostureWork, JOINT_LABEL, nextLoadStep, perMuscleFrequency, recommendSplit, SESSION_FOCUS, SESSION_TITLE,
   sequenceFor, SPLIT_TITLE, startLoadFactors, todayPlan, trainingDaysForWeek, trainingStreak, weekInfo, weeklyVolume, weekSchedule, type PlannedExercise,
 } from '../engine/program';
 import { historyFor, personalRecords, prsInWorkout } from '../engine/progression';
@@ -131,6 +133,7 @@ export function todayVM() {
     nutritionCheck: check?.nutrition ?? null,
     checks: { sleep: check?.sleep ?? null, energy: check?.energy ?? null, soreness: check?.soreness ?? null },
     notes,
+    smart: smartVM(st, d),
     posture: hasPostureWork(p) && !st.active && (!tp.isTrainingDay || tp.doneToday),
     photos: { due: ps.due, first: ps.first, text: ps.first ? t('Front, side and back. In a few months you’ll see what the scale can’t show.') : ps.due ? t('It’s been {n} days since your last photos. Front, side and back — 2 minutes.', { n: ps.daysSince ?? 0 }) : '' },
     review: lastReview && pending.some((x) => x.source === 'weekly') ? lastReview.summary : [],
@@ -248,9 +251,40 @@ export function workoutVM() {
   };
 }
 
+const DIFF_LABEL = { easier: 'Easier', similar: 'Similar', harder: 'Harder' } as const;
+/** Automatic exercise changes for the Today card: easier steps in force, and originals that came back this week. */
+function smartVM(st: AppState, d: string) {
+  const out: { id: string; kind: 'easier' | 'back'; title: string; text: string; undo: string | null; undoLabel: string | null }[] = [];
+  for (const [slot, step] of Object.entries(st.easier ?? {})) {
+    const from = EX_BY_ID[step.from], to = EX_BY_ID[step.to];
+    if (!from || !to) continue;
+    const n = Math.min(strongCount(st, slot, step), STRONG_NEEDED);
+    out.push({
+      id: slot, kind: 'easier', title: `${from.name} → ${to.name}`,
+      text: t(step.reason === 'pain' ? '{from} caused pain twice, so you’re on an easier exercise for the same muscles.' : '{from} was too hard twice in a row, so you’re on an easier exercise for the same muscles.', { from: from.name }) + ' ' +
+        t('It comes back by itself after {k} strong sessions on {to} — {n} of {k} done.', { k: STRONG_NEEDED, to: to.name, n }),
+      undo: slot, undoLabel: t('Use {from} again', { from: from.name }),
+    });
+  }
+  for (const ev of (st.smartLog ?? []).filter((x) => x.kind === 'back' && dayDiff(x.date, d) <= 7)) {
+    const from = EX_BY_ID[ev.from], to = EX_BY_ID[ev.to];
+    if (!from || !to || st.easier?.[ev.slot]) continue;
+    out.push({ id: `back-${ev.slot}-${ev.date}`, kind: 'back', title: t('{to} is back', { to: to.name }), text: t('You got strong on {from}, so {to} returns to your plan. Start with clean, controlled reps.', { from: from.name, to: to.name }), undo: null, undoLabel: null });
+  }
+  return out;
+}
+
 export function alternativesVM(exId: string, type?: SessionType, slotKey?: string) {
   const p = getState().profile!;
-  return alternativesFor(exId, p, type, slotKey).slice(0, 6).map((a) => ({ ...exRef(a), sensitive: a.avoid.some((l) => p.limitations.includes(l)) }));
+  return swapChoices(exId, p, type, slotKey).slice(0, 8).map(({ ex: a, diff }) => ({ ...exRef(a), sensitive: a.avoid.some((l) => p.limitations.includes(l)), diff, diffLabel: t(DIFF_LABEL[diff]) }));
+}
+
+/** Swap list for exercise #ei of the workout in progress (knows its session and slot). */
+export function swapForVM(ei: number) {
+  const w = getState().active;
+  const e = w?.exercises[ei];
+  if (!w || !e) return [];
+  return alternativesVM(e.exerciseId, w.sessionType, e.slot.split('.')[1]);
 }
 
 /** What to ask after the workout: the main muscles trained (with their soreness question only if trained before). */
@@ -486,6 +520,11 @@ export const photoWeight = (date: string) => weightNear(getState(), date) ?? nul
 // ---------------------------------------------------------------------------
 // Exercise detail, routines, coach, settings
 // ---------------------------------------------------------------------------
+function listJoin(xs: string[]): string {
+  if (xs.length <= 1) return xs[0] ?? '';
+  return xs.slice(0, -1).join(', ') + ' ' + t('and') + ' ' + xs[xs.length - 1];
+}
+
 export function exerciseVM(id: string, type?: SessionType, slotKey?: string) {
   const st = getState();
   const ex = EX_BY_ID[id];
@@ -498,6 +537,11 @@ export function exerciseVM(id: string, type?: SessionType, slotKey?: string) {
     warning: ex.avoid.some((l) => p.limitations.includes(l)) ? t('This exercise often bothers an area you marked as sensitive. Use light weight and a pain-free range, or swap it.') : null,
     video: { yt: ex.video.yt, start: ex.video.start ?? 0, end: ex.video.end ?? null, short: !!ex.video.short, credit: t('Demo by {src} · plays in the app and loops until you stop it.', { src: ex.video.source }) },
     highlight: ex.highlight,
+    musclesIntro: ex.secondary.length
+      ? t('This exercise mainly builds your {main}. Your {help} help out.', { main: listJoin(ex.primary.map((g) => t(GROUP_LABEL[g]).toLowerCase())), help: listJoin(ex.secondary.map((g) => t(GROUP_LABEL[g]).toLowerCase())) })
+      : t('This exercise mainly builds your {main}.', { main: listJoin(ex.primary.map((g) => t(GROUP_LABEL[g]).toLowerCase())) }),
+    muscles: [...ex.primary.map((g) => [g, 'main'] as const), ...ex.secondary.filter((g) => !ex.primary.includes(g)).map((g) => [g, 'helper'] as const)]
+      .map(([g, role]) => ({ group: g, label: t(GROUP_LABEL[g]), role, roleLabel: t(role === 'main' ? 'Main muscle' : 'Helper'), location: t(MUSCLE_INFO[g].where), job: t(MUSCLE_INFO[g].job), look: t(MUSCLE_INFO[g].look) })),
     history: hist.map((h) => ({ date: prettyDate(h.date), sets: h.log.sets.filter((s) => s.done).map((s) => `${s.weight || 'BW'}×${s.reps}`).join('  ') })),
     trend: strengthTrend(st, ex.id).map((x) => ({ date: x.date, y: x.e1rm })),
     alts: alternativesVM(ex.id, type, slotKey).slice(0, 5),
@@ -537,7 +581,7 @@ export function settingsVM() {
     name: p.name, body: `${p.heightCm} cm · ${p.weightKg} kg · ${p.age}`,
     level: t(p.experience === 'beginner' ? 'Beginner' : p.experience === 'intermediate' ? 'Intermediate' : 'Advanced'),
     days: [...p.trainingDays].sort((a, b) => ((a - p.weekStartsOn + 7) % 7) - ((b - p.weekStartsOn + 7) % 7)).map((d) => dowShort(d)).join(' · '),
-    session: `${p.sessionMinutes} ${t('min')}`, calorieAdjust: p.calorieAdjust, weekStartsOn: p.weekStartsOn,
+    session: `${p.sessionMinutes} ${t('min')}`, calorieAdjust: p.calorieAdjust, weekStartsOn: p.weekStartsOn, smartSteps: p.smartSteps !== false,
     sources: SOURCES.map((s) => s.cite),
   };
 }

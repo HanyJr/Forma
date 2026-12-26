@@ -291,7 +291,17 @@ struct ExerciseCard: View {
                     }
                 }
                 Spacer(minLength: 0)
-                TierBadge(rating: e.ex.rating)
+                VStack(alignment: .trailing, spacing: 8) {
+                    TierBadge(rating: e.ex.rating)
+                    if !open && !e.allDone {
+                        Button(action: actions.swap) {
+                            Image(systemName: "arrow.left.arrow.right").font(.subheadline.weight(.bold))
+                                .frame(width: 44, height: 44).background(Pulse.fill, in: Circle()).foregroundStyle(Pulse.text)
+                        }
+                        .buttonStyle(PressStyle())
+                        .accessibilityLabel(t("Swap") + " " + e.ex.name)
+                    }
+                }
             }
             .contentShape(Rectangle())
             .onTapGesture(perform: onToggle)
@@ -537,6 +547,7 @@ struct SwapPicker: View {
             List {
                 if let alts {
                     if alts.isEmpty { Text(t("No alternatives with your current equipment.")).foregroundStyle(Pulse.dim) }
+                    else { Text(t("Same main muscles, easiest first.")).font(.footnote).foregroundStyle(Pulse.dim) }
                     ForEach(alts) { a in
                         Button { onPick(a) } label: {
                             HStack(spacing: 12) {
@@ -544,7 +555,10 @@ struct SwapPicker: View {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(a.name).font(.headline).foregroundStyle(Pulse.text)
                                     Text(a.primary + (a.sensitive ? " · " + t("may bother a sensitive area") : "")).font(.footnote).foregroundStyle(Pulse.dim)
-                                    TierBadge(rating: a.rating, showWhy: true)
+                                    HStack(spacing: 6) {
+                                        if let d = a.diff, let l = a.diffLabel { Badge(text: l, kind: d == "easier" ? "accent" : d == "harder" ? "warn" : "plain") }
+                                        TierBadge(rating: a.rating, showWhy: true)
+                                    }
                                 }
                             }
                         }
@@ -556,7 +570,7 @@ struct SwapPicker: View {
         }
         .task {
             guard let e else { return }
-            alts = await Core.shared.vm("alternatives", Args.json(e.ex.id))
+            alts = await Core.shared.vm("swapFor", Args.json(e.index))
         }
     }
 }

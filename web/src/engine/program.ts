@@ -250,6 +250,47 @@ export function alternativesFor(exId: string, p: Profile, type?: SessionType, ke
     .sort((a, b) => Number(exerciseAllowed(b, p)) - Number(exerciseAllowed(a, p)) || TIER_ORDER[ratingOf(a.id).tier] - TIER_ORDER[ratingOf(b.id).tier]);
 }
 
+export type SwapDiff = 'easier' | 'similar' | 'harder';
+export interface SwapChoice { ex: Exercise; diff: SwapDiff; allowed: boolean }
+
+/** How hard an exercise is to do well: skill level, then free weights / bodyweight over machines and cables. */
+function difficulty(e: Exercise): number {
+  const eq = e.equipment;
+  const kit = eq.includes('machine') || eq.includes('cable') ? 0 : eq.includes('dumbbell') ? 0.3 : eq.includes('barbell') ? 0.6 : 0.4;
+  return e.level + kit;
+}
+
+const bw = (e: Exercise) => e.load.kind === 'bodyweight';
+
+/** Replacements for the Swap button: only exercises that train the same main muscles,
+ *  labelled easier / similar / harder than the current one, easier first. */
+export function swapChoices(exId: string, p: Profile, type?: SessionType, key?: string): SwapChoice[] {
+  const ex = EX_BY_ID[exId];
+  if (!ex) return [];
+  const main = ex.primary;
+  const sameMuscles = (e: Exercise) => {
+    const shared = e.primary.filter((m) => main.includes(m)).length;
+    // same main muscle, or the same movement hitting most of the same main muscles (deadlift → RDL)
+    return shared >= Math.ceil(main.length / 2) && (e.primary[0] === main[0] || e.pattern === ex.pattern);
+  };
+  const ids = new Set<string>();
+  if (type && key) slotOptions(type, key).forEach((i) => ids.add(i));
+  ex.alts.forEach((i) => ids.add(i));
+  Object.values(EX_BY_ID).forEach((e) => { if (e.pattern === ex.pattern || e.primary.some((m) => main.includes(m))) ids.add(e.id); });
+  ids.delete(exId);
+  const base = difficulty(ex);
+  const rank: Record<SwapDiff, number> = { easier: 0, similar: 1, harder: 2 };
+  return [...ids].map((i) => EX_BY_ID[i])
+    .filter((e) => e && sameMuscles(e) && exerciseAllowed(e, p, false))
+    .map((e): SwapChoice => {
+      const d = difficulty(e) - base;
+      return { ex: e, diff: d <= -0.5 ? 'easier' : d >= 0.5 ? 'harder' : 'similar', allowed: exerciseAllowed(e, p) };
+    })
+    .sort((a, b) => Number(b.allowed) - Number(a.allowed) || rank[a.diff] - rank[b.diff] ||
+      Number(b.ex.pattern === ex.pattern) - Number(a.ex.pattern === ex.pattern) ||
+      Number(bw(b.ex) === bw(ex)) - Number(bw(a.ex) === bw(ex)) || difficulty(b.ex) - difficulty(a.ex) || TIER_ORDER[ratingOf(a.ex.id).tier] - TIER_ORDER[ratingOf(b.ex.id).tier]);
+}
+
 // ---------------------------------------------------------------------------
 // Mesocycle / week
 // ---------------------------------------------------------------------------
@@ -380,6 +421,7 @@ export interface PlannedExercise {
 export interface PlannedSession { type: SessionType; title: string; focus: string; exercises: PlannedExercise[]; minutes: number; week: WeekInfo }
 
 import { progressionFor } from './progression';
+import { STRONG_NEEDED, strongCount } from './smart';
 export const JOINT_LABEL: Record<string, string> = { shoulder: 'Shoulder', knee: 'Knee', lowerBack: 'Lower back', wrist: 'Wrist', elbow: 'Elbow', hip: 'Hip' };
 import { activeJoints, applyReadiness, applySetAdjust, currentAdj, readinessMode } from './feedback';
 
@@ -411,6 +453,14 @@ export function buildSession(type: SessionType, state: AppState, date: string): 
     // health screening not cleared yet: stay one more rep away from failure
     if ((p.health?.flags.length ?? 0) > 0 && !p.health?.cleared) rir = Math.min(4, rir + 1);
     const prog = progressionFor(ex, state, { sets, repLo: pr.repLo, repHi: pr.repHi, rir }, wk.isDeload);
+    const step = state.easier?.[sk];
+    if (step && step.to === ex.id && EX_BY_ID[step.from]) {
+      const n = strongCount(state, sk, step);
+      prog.note = t(step.reason === 'pain'
+        ? 'Easier version for now: {from} caused pain twice. {from} comes back after {k} strong sessions here (every set at {hi} reps, pain-free) — {n} of {k} done.'
+        : 'Easier version for now: {from} was too hard twice in a row. {from} comes back after {k} strong sessions here (every set at {hi} reps) — {n} of {k} done.',
+      { from: EX_BY_ID[step.from].name, k: STRONG_NEEDED, hi: pr.repHi, n: Math.min(n, STRONG_NEEDED) }) + ' ' + prog.note;
+    }
     const pe: PlannedExercise = {
       slot: sk, slotLocal: slot.key, role: slot.role, exercise: ex, sets, repLo: pr.repLo, repHi: pr.repHi, rir, rest: pr.rest,
       weight: prog.weight, repTargets: prog.repTargets, note: prog.note, status: prog.status, last: prog.last,
