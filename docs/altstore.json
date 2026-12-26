@@ -17,6 +17,15 @@
    "category": "utilities",
    "versions": [
     {
+     "version": "1.5.1",
+     "buildVersion": "28",
+     "date": "2026-12-26T12:16:13.539Z",
+     "localizedDescription": "Forma 1.5.1 — the full exercise library.\n• Exercise library (Plan tab): search 930+ exercises by name, muscle or equipment — every machine, cable, dumbbell, barbell, kettlebell, band and bodyweight move.\n• Add any exercise to a workout day (e.g. your trainer's picks) from its page, and take it out again any time. Forma never adds library moves by itself.\n• Swap now has a search box across every exercise.\n• Library moves show start/end photos (loaded from the internet) with English instructions.",
+     "downloadURL": "https://github.com/HanyJr/Forma/releases/download/v1.5.1-28/Forma-1.5.1.ipa",
+     "size": 9704053,
+     "minOSVersion": "17.0"
+    },
+    {
      "version": "1.5.0",
      "buildVersion": "27",
      "date": "2026-12-26T11:51:23.901Z",
