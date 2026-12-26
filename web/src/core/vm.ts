@@ -10,13 +10,14 @@ import { addDays, dayDiff, DOW_LONG, DOW_SHORT, longDate, monthYear, prettyDate,
 import { musclesToCheck } from '../engine/feedback';
 import { healthNotes, routineOpts } from '../engine/health';
 import { STRONG_NEEDED, strongCount } from '../engine/smart';
+import { analyzeInBody, parseInBody } from '../engine/inbody';
 import { MUSCLE_INFO } from '../data/muscles';
 import { FORM_TIP, TECHNIQUE_RULES } from '../data/formTips';
 import { alternatives, buildWeek, foodAllowed, GOAL_INFO, groceryList, lactoseNotes, targets } from '../engine/nutrition';
 import { photoStatus, POSES, sortedSets, weightNear, measuresNear } from '../engine/photos';
 import { platesPerSide, plateText } from '../engine/plates';
 import {
-  alternativesFor, swapChoices, buildSession, e1rm, effectiveSplit, hasPostureWork, JOINT_LABEL, nextLoadStep, perMuscleFrequency, recommendSplit, SESSION_FOCUS, SESSION_TITLE,
+  alternativesFor, swapChoices, exerciseAllowed, buildSession, e1rm, effectiveSplit, hasPostureWork, JOINT_LABEL, nextLoadStep, perMuscleFrequency, recommendSplit, SESSION_FOCUS, SESSION_TITLE,
   sequenceFor, SPLIT_TITLE, startLoadFactors, todayPlan, trainingDaysForWeek, trainingStreak, weekInfo, weeklyVolume, weekSchedule, type PlannedExercise,
 } from '../engine/program';
 import { historyFor, personalRecords, prsInWorkout } from '../engine/progression';
@@ -283,13 +284,56 @@ export function alternativesVM(exId: string, type?: SessionType, slotKey?: strin
   return swapChoices(exId, p, type, slotKey).slice(0, 8).map(({ ex: a, diff }) => ({ ...exRef(a), sensitive: a.avoid.some((l) => p.limitations.includes(l)), diff, diffLabel: t(DIFF_LABEL[diff]) }));
 }
 
-/** Swap list for exercise #ei of the workout in progress (knows its session and slot). */
+function kitLabel(ex: Exercise): string {
+  const eq = ex.equipment;
+  return t(eq.includes('machine') ? 'Machine' : eq.includes('cable') ? 'Cable' : eq.includes('barbell') ? 'Barbell' : eq.includes('dumbbell') ? 'Dumbbells' : eq.length === 0 || ex.load.kind === 'bodyweight' ? 'Bodyweight' : 'Other');
+}
+
+/** Swap list for exercise #ei of the workout in progress: every exercise for the same main muscles
+ *  (machines, cables, dumbbells, barbells, bodyweight), easiest first; then every other exercise, for a trainer's own pick. */
 export function swapForVM(ei: number) {
-  const w = getState().active;
+  const st = getState();
+  const w = st.active;
   const e = w?.exercises[ei];
   if (!w || !e) return [];
-  return alternativesVM(e.exerciseId, w.sessionType, e.slot.split('.')[1]);
+  const p = st.profile!;
+  const same = swapChoices(e.exerciseId, p, w.sessionType, e.slot.split('.')[1]);
+  const sameIds = new Set(same.map((c) => c.ex.id));
+  const inSession = new Set(w.exercises.map((x) => x.exerciseId));
+  const others = Object.values(EX_BY_ID)
+    .filter((x) => x.id !== e.exerciseId && !sameIds.has(x.id) && !inSession.has(x.id) && exerciseAllowed(x, p, false))
+    .sort((a, b) => GROUP_ORDER.indexOf(a.primary[0]) - GROUP_ORDER.indexOf(b.primary[0]) || a.name.localeCompare(b.name));
+  const ref = (a: Exercise) => ({ ...exRef(a), sensitive: a.avoid.some((l) => p.limitations.includes(l)), kit: kitLabel(a) });
+  return [
+    ...same.map(({ ex: a, diff }) => ({ ...ref(a), diff, diffLabel: t(DIFF_LABEL[diff]), group: 'same' })),
+    ...others.map((a) => ({ ...ref(a), diff: null, diffLabel: null, group: 'other' })),
+  ];
 }
+const GROUP_ORDER: Group[] = ['chest', 'back', 'frontDelts', 'sideDelts', 'rearDelts', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'abs'];
+
+/** InBody card on Progress: latest scan, change since the one before, and what Forma did with it. */
+function inbodyVM(st: AppState) {
+  const scans = st.inbody ?? [];
+  const last = scans[scans.length - 1];
+  const prev = scans[scans.length - 2];
+  const a = analyzeInBody(st);
+  const row = (label: string, v: number | undefined, unit: string, pv: number | undefined) =>
+    v === undefined ? null : { label: t(label), value: `${v} ${unit}`.trim(), delta: pv !== undefined ? `${v - pv >= 0 ? '+' : ''}${Math.round((v - pv) * 10) / 10}` : null };
+  return {
+    has: !!last,
+    date: last ? prettyDate(last.date) : null,
+    rows: last ? [
+      row('Weight', last.weight, 'kg', prev?.weight), row('Skeletal muscle', last.smm, 'kg', prev?.smm),
+      row('Body fat', last.fatKg, 'kg', prev?.fatKg), row('Body fat %', last.fatPct, '%', prev?.fatPct),
+      row('Visceral fat level', last.visceral, '', prev?.visceral),
+    ].filter(Boolean) : [],
+    lines: a.lines,
+    history: [...scans].reverse().map((x) => ({ id: x.id, date: prettyDate(x.date), text: [x.smm && `${t('Muscle')} ${x.smm} kg`, x.fatPct && `${t('Fat')} ${x.fatPct}%`].filter(Boolean).join(' · ') })),
+    tips: t('For comparable scans: morning, before eating or drinking much, after the toilet, not after training — same machine every 8–12 weeks.'),
+  };
+}
+
+export const parseInBodyVM = (lines: string[]) => parseInBody(lines);
 
 /** What to ask after the workout: the main muscles trained (with their soreness question only if trained before). */
 export function finishVM() {
@@ -469,6 +513,7 @@ export function progressVM() {
   const plan = sequenceFor(effectiveSplit(p), p.trainingDays.length).flatMap((tp) => buildSession(tp, { ...st, active: null }, today()).exercises);
   const uniq = plan.filter((e, i) => plan.findIndex((x) => x.exercise.id === e.exercise.id) === i);
   return {
+    inbody: inbodyVM(st),
     body: {
       current: last ? last.kg : p.weightKg, avg: last ? last.avg : null, since: first && last ? round1(last.avg - first.avg) : null,
       trend: trend.map((x) => ({ date: x.date, kg: x.kg, avg: x.avg })),
@@ -586,7 +631,7 @@ export function settingsVM() {
     name: p.name, body: `${p.heightCm} cm · ${p.weightKg} kg · ${p.age}`,
     level: t(p.experience === 'beginner' ? 'Beginner' : p.experience === 'intermediate' ? 'Intermediate' : 'Advanced'),
     days: [...p.trainingDays].sort((a, b) => ((a - p.weekStartsOn + 7) % 7) - ((b - p.weekStartsOn + 7) % 7)).map((d) => dowShort(d)).join(' · '),
-    session: `${p.sessionMinutes} ${t('min')}`, calorieAdjust: p.calorieAdjust, weekStartsOn: p.weekStartsOn, smartSteps: p.smartSteps !== false,
+    session: `${p.sessionMinutes} ${t('min')}`, calorieAdjust: p.calorieAdjust, weekStartsOn: p.weekStartsOn, smartSteps: p.smartSteps !== false, blocked: (p.blockedExercises ?? []).filter((id) => EX_BY_ID[id]).map((id) => ({ id, label: EX_BY_ID[id].name })),
     sources: SOURCES.map((s) => s.cite),
   };
 }

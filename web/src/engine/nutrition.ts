@@ -1,6 +1,7 @@
 import { FOOD_BY_ID, FOODS, macrosOf, type Food } from '../data/foods';
 import type { Activity, Goal, Profile } from '../types';
 import { t , isAr } from '../i18n';
+import { leanBmr } from './inbody';
 
 // ---------------------------------------------------------------------------
 // Targets (deterministic)
@@ -24,7 +25,8 @@ export const GOAL_INFO: Record<Goal, { label: string; kcalPct: number; protein: 
 export interface Targets { bmr: number; tdee: number; kcal: number; p: number; c: number; f: number; fiber: number; waterL: number; lines: string[]; weeklyRate: [number, number] }
 
 export function targets(p: Profile): Targets {
-  const bmr = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === 'male' ? 5 : -161);
+  const lean = p.bodyFatPct !== undefined && p.bodyFatPct > 2 && p.bodyFatPct < 70;
+  const bmr = lean ? leanBmr(p.weightKg, p.bodyFatPct!) : 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === 'male' ? 5 : -161);
   const tdee = bmr * ACTIVITY[p.activity].f;
   const g = GOAL_INFO[p.goal];
   const kcal = Math.round((tdee * (1 + g.kcalPct) + (p.calorieAdjust || 0)) / 10) * 10;
@@ -40,7 +42,7 @@ export function targets(p: Profile): Targets {
     fiber: Math.round((14 * kcal) / 1000), waterL: Math.round(p.weightKg * 0.035 * 10) / 10,
     weeklyRate: rates[p.goal],
     lines: [
-      t('Resting burn (Mifflin-St Jeor): {v} kcal', { v: Math.round(bmr) }),
+      lean ? t('Resting burn from your InBody lean mass (Katch-McArdle): {v} kcal', { v: Math.round(bmr) }) : t('Resting burn (Mifflin-St Jeor): {v} kcal', { v: Math.round(bmr) }),
       t('× {f} for activity ({a}) = {v} kcal maintenance', { f: ACTIVITY[p.activity].f, a: t(ACTIVITY[p.activity].label), v: Math.round(tdee) }),
       t('{pct}% for your goal ({g}){adj} = {v} kcal', { pct: (g.kcalPct >= 0 ? '+' : '') + Math.round(g.kcalPct * 100), g: t(g.label), adj: p.calorieAdjust ? t(' {d} kcal from weekly reviews', { d: (p.calorieAdjust > 0 ? '+' : '') + p.calorieAdjust }) : '', v: kcal }),
       t('Protein {g} g/kg × {w} kg = {p} g', { g: g.protein, w: Math.round(refW), p: prot }),

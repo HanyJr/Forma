@@ -4,7 +4,7 @@ import Foundation
 
 struct Rating: Decodable, Hashable { let tier: String; let why: String }
 struct ExRef: Decodable, Hashable, Identifiable { let id: String; let name: String; let anim: String; let primary: String; let rating: Rating }
-struct AltEx: Decodable, Hashable, Identifiable { let id: String; let name: String; let anim: String; let primary: String; let rating: Rating; let sensitive: Bool; let diff: String?; let diffLabel: String? }
+struct AltEx: Decodable, Hashable, Identifiable { let id: String; let name: String; let anim: String; let primary: String; let rating: Rating; let sensitive: Bool; let diff: String?; let diffLabel: String?; let kit: String?; let group: String? }
 struct SmartVM: Decodable, Hashable, Identifiable { let id: String; let kind: String; let title: String; let text: String; let undo: String?; let undoLabel: String? }
 struct MuscleVM: Decodable, Hashable, Identifiable { var id: String { group }; let group: String; let label: String; let role: String; let roleLabel: String; let location: String; let job: String; let look: String }
 struct IdLabel: Decodable, Hashable, Identifiable { let id: String; let label: String }
@@ -145,7 +145,12 @@ struct ProgressVM: Decodable {
     struct Row: Decodable, Hashable { let name: String; let sets: String }
     struct Item: Decodable, Hashable, Identifiable { let id: String; let title: String; let meta: String; let rows: [Row] }
     struct History: Decodable { let workouts: Int; let sets: Int; let exercises: Int; let items: [Item] }
-    let body: Body; let strength: Strength; let history: History
+    struct InBody: Decodable {
+        struct Row: Decodable, Hashable { let label: String; let value: String; let delta: String? }
+        struct Hist: Decodable, Hashable, Identifiable { let id: String; let date: String; let text: String }
+        let has: Bool; let date: String?; let rows: [Row]; let lines: [String]; let history: [Hist]; let tips: String
+    }
+    let body: Body; let strength: Strength; let history: History; let inbody: InBody?
 }
 
 struct PhotosVM: Decodable {
@@ -177,7 +182,7 @@ struct CoachVM: Decodable {
 
 struct SettingsVM: Decodable {
     let theme: String; let lang: String; let media: String; let name: String; let body: String; let level: String; let days: String
-    let session: String; let calorieAdjust: Double; let weekStartsOn: Int; let sources: [String]; let smartSteps: Bool?
+    let session: String; let calorieAdjust: Double; let weekStartsOn: Int; let sources: [String]; let smartSteps: Bool?; let blocked: [IdLabel]?
 }
 
 // MARK: - Profile (edited in setup, sent back to the engine as-is)
@@ -206,3 +211,6 @@ struct OnboardingVM: Decodable {
     let limits: [Option]; let meds: [Option]; let screening: [Option]; let posture: [Option]; let priority: [Option]
     let shakeText: String; let defaultShake: [ShakeItem]
 }
+
+/// Numbers read from a photo of an InBody sheet (any may be missing).
+struct InBodyParse: Decodable { let weight: Double?; let smm: Double?; let fatKg: Double?; let fatPct: Double?; let bmr: Double?; let visceral: Double? }

@@ -5,7 +5,9 @@ import { addDays, dayDiff, isoDate, setWeekStart, startOfWeek } from '../engine/
 import { buildSession, effectiveSplit, nextSessionType, sequenceFor, todayPlan, trainingDaysForWeek, weekInfo } from '../engine/program';
 import { needsReview, runWeeklyReview } from '../engine/review';
 import { applySmartSteps } from '../engine/smart';
-import type { AppState, ExerciseLog, MuscleCheck, PhotoSet, Profile, Proposal, SessionType, SkipReason, WorkoutLog } from '../types';
+import { analyzeInBody } from '../engine/inbody';
+import { t } from '../i18n';
+import type { AppState, InBodyScan, ExerciseLog, MuscleCheck, PhotoSet, Profile, Proposal, SessionType, SkipReason, WorkoutLog } from '../types';
 import { deleteAllPhotos, deletePhoto } from './photos';
 import { defaultHealth, emptyState } from './defaults';
 import { native } from './native';
@@ -172,6 +174,44 @@ export const actions = {
     });
   },
   swapSlot(slot: string, newId: string) { setState((s) => ({ ...s, swaps: { ...s.swaps, [slot]: newId }, easier: dropKey(s.easier, slot) })); },
+  /** Never use this exercise again (e.g. the trainer said no). Its slots fall back to the next exercise for the same muscles. */
+  blockExercise(id: string) {
+    setState((s) => {
+      if (!s.profile) return s;
+      const blocked = [...new Set([...(s.profile.blockedExercises ?? []), id])];
+      const swaps = Object.fromEntries(Object.entries(s.swaps).filter(([, v]) => v !== id));
+      const easier = Object.fromEntries(Object.entries(s.easier ?? {}).filter(([, v]) => v.to !== id && v.from !== id));
+      return { ...s, swaps, easier, profile: { ...s.profile, blockedExercises: blocked } };
+    });
+  },
+  unblockExercise(id: string) {
+    setState((s) => (s.profile ? { ...s, profile: { ...s.profile, blockedExercises: (s.profile.blockedExercises ?? []).filter((x) => x !== id) } } : s));
+  },
+  /** Save an InBody scan: updates weight and body fat, and suggests a calorie change once there are two scans. */
+  addInBody(scan: Omit<InBodyScan, 'id'>) {
+    setState((s) => {
+      if (!s.profile) return s;
+      const sc: InBodyScan = { ...scan, id: uid() };
+      const inbody = [...(s.inbody ?? []).filter((x) => x.date !== sc.date), sc].sort((a, b) => (a.date < b.date ? -1 : 1));
+      const fatPct = sc.fatPct ?? (sc.fatKg && sc.weight ? Math.round((sc.fatKg / sc.weight) * 1000) / 10 : undefined);
+      const latest = inbody[inbody.length - 1] === sc;
+      const profile = latest ? { ...s.profile, ...(sc.weight ? { weightKg: sc.weight } : {}), ...(fatPct !== undefined ? { bodyFatPct: fatPct } : {}) } : s.profile;
+      const weights = sc.weight ? [...s.weights.filter((w) => w.date !== sc.date), { date: sc.date, kg: sc.weight }].sort((a, b) => (a.date < b.date ? -1 : 1)) : s.weights;
+      const next = { ...s, inbody, profile, weights };
+      const a = analyzeInBody(next);
+      const proposals = a.kcalDelta && latest
+        ? [...s.proposals, { id: uid(), createdAt: today(), title: a.kcalDelta > 0 ? t('Add {d} kcal per day', { d: a.kcalDelta }) : t('Eat {d} kcal less per day', { d: -a.kcalDelta }), why: a.lines.join(' '), action: { kind: 'calories', delta: a.kcalDelta } as Proposal['action'], status: 'pending' as const, source: 'inbody' as const }]
+        : s.proposals;
+      return { ...next, proposals };
+    });
+  },
+  deleteInBody(id: string) {
+    setState((s) => {
+      const inbody = (s.inbody ?? []).filter((x) => x.id !== id);
+      const last = inbody[inbody.length - 1];
+      return { ...s, inbody, profile: s.profile ? { ...s.profile, bodyFatPct: last?.fatPct } : s.profile };
+    });
+  },
   /** Undo an automatic easier step: go back to the original and don't step down again for it */
   undoEasier(slot: string) {
     setState((s) => {

@@ -3,5 +3,7 @@ Forma 1.5 — beginner friendly, cleaner, smarter.
 • Cleaner Today screen: just your workout, the week and one tip. Food, weight, check-in and notes sit under "More for today".
 • Swap button right on every exercise. Replacements train the same main muscles, easiest first, marked Easier / Similar / Harder.
 • Smart exercise changes: too hard two sessions in a row (or pain twice) → an easier exercise for the same muscles, and the original comes back once you're stronger. Undo anytime, or turn it off in Settings.
+• InBody: photograph your result sheet (read on the phone) or type the numbers. Calories come from your lean mass, each new scan shows how much of your gain was muscle vs fat, and a weaker arm or leg gets one-side-first work.
+• Follow your trainer: the swap list now shows every exercise for the same muscles (machine, cable, dumbbells, barbell, bodyweight) plus all other exercises, and you can remove an exercise from your plan for good — bring it back any time in Settings.
 • Muscles you train: a front/back body drawing on every exercise with what each muscle does.
 • Programme checked against current research: 90 s rest on smaller exercises, overhead triceps work, fewer planned easy weeks for beginners.

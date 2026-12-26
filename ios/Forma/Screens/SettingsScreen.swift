@@ -50,6 +50,19 @@ struct SettingsScreen: View {
                             Toggle(t("Smart exercise changes"), isOn: Binding(get: { vm.smartSteps ?? true }, set: { store.act("updateProfile", ["smartSteps": $0]) })).tint(Pulse.accent)
                             Text(t("When an exercise is too hard two sessions in a row (or hurts twice), Forma switches to an easier one for the same muscles, then brings the original back once you’re stronger.")).font(.footnote).foregroundStyle(Pulse.dim).padding(.top, 6)
                         }
+                        if let blocked = vm.blocked, !blocked.isEmpty {
+                            Card {
+                                Text(t("Removed exercises")).font(.headline)
+                                Text(t("Forma never plans these. Bring one back any time.")).font(.footnote).foregroundStyle(Pulse.dim).padding(.top, 2)
+                                ForEach(blocked) { b in
+                                    HStack {
+                                        Text(b.label).font(.subheadline)
+                                        Spacer()
+                                        Button(t("Bring back")) { store.act("unblockExercise", b.id) }.buttonStyle(.smallSecondary)
+                                    }.padding(.top, 8)
+                                }
+                            }
+                        }
 
                         NavigationLink { GlossaryScreen() } label: {
                             HStack(spacing: 12) {

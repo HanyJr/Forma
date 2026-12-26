@@ -40,6 +40,10 @@ export interface Profile {
   shake: { enabled: boolean; items: ShakeItem[]; name: string };
   calorieAdjust: number;        // kcal added by approved weekly reviews
   volumeAdjust: number;         // multiplier on sets from approved reviews (1 = normal)
+  /** Exercises never to use (e.g. the trainer said no) */
+  blockedExercises?: string[];
+  /** Body fat % from the latest InBody scan (calories from lean mass) */
+  bodyFatPct?: number;
   /** Automatic easier exercise when one is too hard (default on) */
   smartSteps?: boolean;
   units: 'kg';
@@ -80,12 +84,15 @@ export interface Proposal {
     | { kind: 'limitation'; limitation: string }
     | { kind: 'none' };
   status: 'pending' | 'approved' | 'dismissed';
-  source: 'weekly' | 'coach';
+  source: 'weekly' | 'coach' | 'inbody';
 }
 
 export interface WeeklyReview { id: string; weekStart: string; createdAt: string; summary: string[]; metrics: Record<string, number | string>; proposalIds: string[] }
 
 export interface ChatMsg { role: 'user' | 'coach'; text: string; at: number; proposals?: string[] }
+
+/** One body-composition scan (InBody). Limb values are lean mass in kg. */
+export interface InBodyScan { id: string; date: string; weight?: number; smm?: number; fatKg?: number; fatPct?: number; bmr?: number; visceral?: number; leftArm?: number; rightArm?: number; trunk?: number; leftLeg?: number; rightLeg?: number }
 
 /** An exercise that was too hard, temporarily replaced by an easier one for the same muscles */
 export interface EasierStep { from: string; to: string; since: string; reason: 'hard' | 'pain' }
@@ -102,6 +109,8 @@ export interface AppState {
   /** Recent automatic exercise changes, for the Today card */
   smartLog?: SmartEvent[];
   /** Slots where the user undid an automatic step: slot -> the exercise they chose to keep */
+  /** InBody scans, oldest first */
+  inbody?: InBodyScan[];
   declined?: Record<string, string>;
   workouts: WorkoutLog[];
   active: WorkoutLog | null;

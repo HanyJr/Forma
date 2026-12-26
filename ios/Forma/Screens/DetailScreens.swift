@@ -67,7 +67,9 @@ struct ExerciseScreen: View {
     let route: ExerciseRoute
     var onSwap: ((AltEx) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppStore.self) private var store
     @State private var vm: ExerciseVM?
+    @State private var confirmRemove = false
 
     var body: some View {
         NavigationStack {
@@ -122,6 +124,13 @@ struct ExerciseScreen: View {
                         }
                         section(t("Common mistakes")) { Bullets(items: vm.mistakes) }
                         section(t("Safety")) { Bullets(items: vm.safety) }
+                        Button(role: .destructive) { confirmRemove = true } label: {
+                            Label(t("Remove from my plan"), systemImage: "minus.circle").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(PulseButtonStyle(kind: .ghost)).foregroundStyle(Pulse.bad)
+                        .confirmationDialog(t("Remove {x} from your plan? Forma picks another exercise for the same muscles. You can bring it back in Settings.", ["x": vm.name]), isPresented: $confirmRemove, titleVisibility: .visible) {
+                            Button(t("Remove"), role: .destructive) { store.act("blockExercise", vm.id); Toast.shared.show(t("{x} removed from your plan", ["x": vm.name])); dismiss() }
+                        }
                         if vm.trend.count >= 2 {
                             section(t("Estimated 1-rep max")) {
                                 TrendChart(points: vm.trend.enumerated().map { TrendChart.P(id: $0.offset, x: TrendChart.date($0.element.date), y: $0.element.y, series: "a") })

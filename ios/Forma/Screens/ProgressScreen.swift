@@ -1,4 +1,6 @@
 import SwiftUI
+import PhotosUI
+import Vision
 
 struct ProgressScreen: View {
     @Environment(AppStore.self) private var store
@@ -7,6 +9,7 @@ struct ProgressScreen: View {
     @State private var weightSheet = false
     @State private var measure = false
     @State private var exercise: ExerciseRoute?
+    @State private var inbodySheet = false
 
     var body: some View {
         NavigationStack {
@@ -33,6 +36,7 @@ struct ProgressScreen: View {
         .sheet(isPresented: $weightSheet) { WeightSheet(initial: vm?.body.current ?? 70).presentationDetents([.height(330)]) }
         .sheet(isPresented: $measure) { MeasureSheet(last: vm?.body.lastMeasure).presentationDetents([.medium]) }
         .sheet(item: $exercise) { ExerciseScreen(route: $0) }
+        .sheet(isPresented: $inbodySheet) { InBodySheet() }
     }
 
     @ViewBuilder private func bodyTab(_ vm: ProgressVM) -> some View {
@@ -46,6 +50,7 @@ struct ProgressScreen: View {
             TrendChart(points: vm.body.trend.enumerated().flatMap { i, p in [TrendChart.P(id: i * 2, x: TrendChart.date(p.date), y: p.avg, series: "a"), TrendChart.P(id: i * 2 + 1, x: TrendChart.date(p.date), y: p.kg, series: "b")] }).padding(.top, 12)
             Text(vm.body.note).font(.footnote).foregroundStyle(Pulse.dim).padding(.top, 8)
         }
+        if let ib = vm.inbody { inbodyCard(ib) }
         Card {
             HStack { Text(t("Measurements")).font(.headline); Spacer(); Button(t("Add")) { measure = true }.buttonStyle(.smallSecondary) }
             if vm.body.measures.isEmpty {
@@ -65,6 +70,33 @@ struct ProgressScreen: View {
             }
         }
         Button(t("Run weekly review now")) { store.act("forceReview") }.buttonStyle(.secondary).fullWidth().padding(.top, 8)
+    }
+
+    private func inbodyCard(_ ib: ProgressVM.InBody) -> some View {
+        Card {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(t("InBody")).font(.headline)
+                    if let d = ib.date { Text(d).font(.footnote).foregroundStyle(Pulse.dim) }
+                }
+                Spacer()
+                Button(t("Add scan")) { inbodySheet = true }.buttonStyle(.smallSecondary)
+            }
+            if !ib.has {
+                Text(t("Did an InBody scan? Add it and Forma sets your calories from your lean mass, checks if your gain is muscle or fat, and evens out a weaker side.")).font(.footnote).foregroundStyle(Pulse.dim).padding(.top, 8)
+            } else {
+                ForEach(ib.rows, id: \.self) { r in
+                    HStack {
+                        Text(r.label).font(.subheadline)
+                        Spacer()
+                        Text(r.value).font(Typo.numberSemi(16)).environment(\.layoutDirection, .leftToRight)
+                        if let d = r.delta { Text(d).font(.caption.weight(.bold)).foregroundStyle(Pulse.dim).frame(minWidth: 40, alignment: .trailing).environment(\.layoutDirection, .leftToRight) }
+                    }.padding(.top, 8)
+                }
+                if !ib.lines.isEmpty { Bullets(items: ib.lines).padding(.top, 10) }
+                Text(ib.tips).font(.caption).foregroundStyle(Pulse.dim).padding(.top, 8)
+            }
+        }
     }
 
     @ViewBuilder private func strength(_ vm: ProgressVM) -> some View {
@@ -133,5 +165,133 @@ struct MeasureSheet: View {
     }
     private func row(_ l: String, _ v: Binding<Double>) -> some View {
         HStack { Text(l).font(.subheadline); Spacer(); NumStepper(value: v, step: 0.5, range: 10...250) }
+    }
+}
+
+
+/// Add an InBody scan: read the printed sheet from a photo (on the phone, nothing uploaded) or type the numbers.
+struct InBodySheet: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var date = Date()
+    @State private var f: [String: String] = [:]
+    @State private var camera = false
+    @State private var library = false
+    @State private var item: PhotosPickerItem?
+    @State private var reading = false
+    @State private var readNote: String?
+    private let main: [(String, String)] = [("weight", "Weight (kg)"), ("smm", "Skeletal muscle mass (kg)"), ("fatKg", "Body fat mass (kg)"), ("fatPct", "Body fat %"), ("bmr", "Basal metabolic rate (kcal)"), ("visceral", "Visceral fat level")]
+    private let limbs: [(String, String)] = [("rightArm", "Right arm (kg)"), ("leftArm", "Left arm (kg)"), ("trunk", "Trunk (kg)"), ("rightLeg", "Right leg (kg)"), ("leftLeg", "Left leg (kg)")]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    HStack(spacing: 10) {
+                        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                            Button { camera = true } label: { Label(t("Photo of the sheet"), systemImage: "camera.fill").frame(maxWidth: .infinity) }.buttonStyle(.smallPrimary)
+                        }
+                        Button { library = true } label: { Label(t("From photos"), systemImage: "photo.on.rectangle").frame(maxWidth: .infinity) }.buttonStyle(.smallSecondary)
+                    }
+                    if reading { HStack { ProgressView(); Text(t("Reading the sheet…")).font(.footnote) } }
+                    if let n = readNote { Text(n).font(.footnote).foregroundStyle(Pulse.dim) }
+                } footer: { Text(t("Forma reads the numbers on your phone. Check them before saving.")) }
+                Section {
+                    DatePicker(t("Scan date"), selection: $date, displayedComponents: .date)
+                    ForEach(main, id: \.0) { item in field(item.0, item.1) }
+                }
+                Section {
+                    ForEach(limbs, id: \.0) { item in field(item.0, item.1) }
+                } header: { Text(t("Segmental lean analysis (optional)")) } footer: { Text(t("Lean mass per arm and leg, from the middle of the sheet. Forma uses it to find a weaker side.")) }
+            }
+            .navigationTitle(t("InBody scan")).navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(t("Cancel")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(t("Save")) { save() }.disabled(num("smm") == nil && num("fatPct") == nil && num("fatKg") == nil) }
+            }
+        }
+        .fullScreenCover(isPresented: $camera) { CameraPicker { img in camera = false; if let img { read(img) } }.ignoresSafeArea() }
+        .photosPicker(isPresented: $library, selection: $item, matching: .images)
+        .onChange(of: item) { _, it in
+            guard let it else { return }
+            Task { if let d = try? await it.loadTransferable(type: Data.self), let img = UIImage(data: d) { read(img) }; item = nil }
+        }
+    }
+
+    private func field(_ k: String, _ label: String) -> some View {
+        HStack {
+            Text(t(label)).font(.subheadline)
+            Spacer()
+            TextField("–", text: Binding(get: { f[k] ?? "" }, set: { f[k] = $0 }))
+                .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 90)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+    }
+
+    private func num(_ k: String) -> Double? {
+        guard let s = f[k]?.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces), !s.isEmpty else { return nil }
+        return Double(s)
+    }
+
+    private func read(_ img: UIImage) {
+        reading = true; readNote = nil
+        Task {
+            let lines = await TextReader.lines(in: img)
+            let r: InBodyParse? = await Core.shared.vm("parseInBody", Args.json(lines))
+            await MainActor.run {
+                reading = false
+                guard let r else { readNote = t("Couldn’t read the sheet — type the numbers instead."); return }
+                let found: [(String, Double?)] = [("weight", r.weight), ("smm", r.smm), ("fatKg", r.fatKg), ("fatPct", r.fatPct), ("bmr", r.bmr), ("visceral", r.visceral)]
+                var n = 0
+                for (k, v) in found { if let v { f[k] = v.clean; n += 1 } }
+                readNote = n == 0 ? t("Couldn’t read the sheet — type the numbers instead.") : t("Found {n} numbers. Check them and fill in anything missing.", ["n": n])
+                Native.haptic(n == 0 ? "warning" : "success")
+            }
+        }
+    }
+
+    private func save() {
+        let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd"; df.locale = Locale(identifier: "en_US_POSIX")
+        var scan: [String: Any] = ["date": df.string(from: date)]
+        for k in (main + limbs).map({ $0.0 }) { if let v = num(k) { scan[k] = v } }
+        store.act("addInBody", scan)
+        Toast.shared.show(t("InBody scan saved — plan updated"))
+        dismiss()
+    }
+}
+
+/// On-device text recognition (Vision). Returns the recognised lines top to bottom.
+enum TextReader {
+    static func lines(in image: UIImage) async -> [String] {
+        guard let cg = image.cgImage else { return [] }
+        return await withCheckedContinuation { cont in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let req = VNRecognizeTextRequest()
+                req.recognitionLevel = .accurate
+                req.usesLanguageCorrection = false
+                req.recognitionLanguages = ["en-US"]
+                try? VNImageRequestHandler(cgImage: cg, orientation: CGImagePropertyOrientation(image.imageOrientation)).perform([req])
+                // group words that sit on the same printed row (label and value are often separate), top to bottom, left to right
+                let obs = (req.results ?? []).sorted { $0.boundingBox.midY > $1.boundingBox.midY }
+                var rows: [[VNRecognizedTextObservation]] = []
+                for o in obs {
+                    if let last = rows.last?.first, abs(last.boundingBox.midY - o.boundingBox.midY) < max(last.boundingBox.height, o.boundingBox.height) * 0.6 {
+                        rows[rows.count - 1].append(o)
+                    } else { rows.append([o]) }
+                }
+                let lines = rows.map { r in r.sorted { $0.boundingBox.minX < $1.boundingBox.minX }.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ") }
+                cont.resume(returning: lines)
+            }
+        }
+    }
+}
+
+extension CGImagePropertyOrientation {
+    init(_ o: UIImage.Orientation) {
+        switch o {
+        case .up: self = .up; case .down: self = .down; case .left: self = .left; case .right: self = .right
+        case .upMirrored: self = .upMirrored; case .downMirrored: self = .downMirrored; case .leftMirrored: self = .leftMirrored; case .rightMirrored: self = .rightMirrored
+        @unknown default: self = .up
+        }
     }
 }

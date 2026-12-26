@@ -226,6 +226,7 @@ export function slotsFor(type: SessionType, p: Profile): Slot[] {
 const BODYWEIGHT_GATED = ['pull-up', 'chin-up', 'dips'];
 
 export function exerciseAllowed(ex: Exercise, p: Profile, strict = true): boolean {
+  if (p.blockedExercises?.includes(ex.id)) return false;
   if (!ex.equipment.every((e) => p.equipment.includes(e))) return false;
   if (strict && ex.avoid.some((l) => p.limitations.includes(l))) return false;
   if (strict && p.experience === 'beginner' && ex.level === 3) return false;
@@ -428,6 +429,10 @@ export interface PlannedSession { type: SessionType; title: string; focus: strin
 
 import { progressionFor } from './progression';
 import { STRONG_NEEDED, strongCount } from './smart';
+import { analyzeInBody } from './inbody';
+const UPPER_MUSCLES: Group[] = ['chest', 'back', 'frontDelts', 'sideDelts', 'rearDelts', 'biceps', 'triceps'];
+/** One limb at a time, or dumbbells where each side works on its own */
+const isUnilateral = (ex: Exercise) => ex.equipment.includes('dumbbell') || /single|one-arm|split|lunge|step-up/i.test(ex.name);
 export const JOINT_LABEL: Record<string, string> = { shoulder: 'Shoulder', knee: 'Knee', lowerBack: 'Lower back', wrist: 'Wrist', elbow: 'Elbow', hip: 'Hip' };
 import { activeJoints, applyReadiness, applySetAdjust, currentAdj, readinessMode } from './feedback';
 
@@ -464,6 +469,10 @@ export function buildSession(type: SessionType, state: AppState, date: string): 
     // health screening not cleared yet: stay one more rep away from failure
     if ((p.health?.flags.length ?? 0) > 0 && !p.health?.cleared) rir = Math.min(4, rir + 1);
     const prog = progressionFor(ex, state, { sets, repLo: pr.repLo, repHi: pr.repHi, rir }, wk.isDeload);
+    const ib = analyzeInBody(state).imbalance;
+    if (ib && isUnilateral(ex) && ((ib.limb === 'arms' && UPPER_MUSCLES.includes(ex.primary[0])) || (ib.limb === 'legs' && !UPPER_MUSCLES.includes(ex.primary[0])))) {
+      prog.note = t('Start with your {side} side, then match its reps on the other side (your InBody showed it’s weaker).', { side: t(ib.weak) }) + ' ' + prog.note;
+    }
     const step = state.easier?.[sk];
     if (step && step.to === ex.id && EX_BY_ID[step.from]) {
       const n = strongCount(state, sk, step);

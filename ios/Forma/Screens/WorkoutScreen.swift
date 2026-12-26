@@ -89,8 +89,14 @@ struct WorkoutScreen: View {
             if let s = swap {
                 Button(t("Just today")) { store.act("swapInWorkout", s.ei, s.to, false); Toast.shared.show(t("Swapped for today")); detail = nil }
                 Button(t("Always use this")) { store.act("swapInWorkout", s.ei, s.to, true); Toast.shared.show(t("Swapped in your plan")); detail = nil }
+                if let oldEx = vm?.exercises[safe: s.ei]?.ex {
+                    Button(t("Always, and never use {x} again", ["x": oldEx.name]), role: .destructive) {
+                        store.act("swapInWorkout", s.ei, s.to, true); store.act("blockExercise", oldEx.id)
+                        Toast.shared.show(t("{x} removed from your plan", ["x": oldEx.name])); detail = nil
+                    }
+                }
             }
-        } message: { Text(t("Just for today, or replace it in your plan from now on?")) }
+        } message: { Text(t("Just for today, replace it in your plan, or remove the old exercise for good (for example, if your trainer said no)?")) }
         .sheet(item: $explain) { r in GlossaryScreen(focus: r.id).presentationDetents([.medium, .large]) }
         .sheet(item: $detail) { e in
             ExerciseScreen(route: e, onSwap: { alt in
@@ -567,26 +573,26 @@ struct SwapPicker: View {
     let e: WorkoutVM.Exercise?
     let onPick: (AltEx) -> Void
     @State private var alts: [AltEx]?
+    @State private var showAll = false
     var body: some View {
         NavigationStack {
             List {
                 if let alts {
-                    if alts.isEmpty { Text(t("No alternatives with your current equipment.")).foregroundStyle(Pulse.dim) }
-                    else { Text(t("Same main muscles, easiest first.")).font(.footnote).foregroundStyle(Pulse.dim) }
-                    ForEach(alts) { a in
-                        Button { onPick(a) } label: {
-                            HStack(spacing: 12) {
-                                AnimThumb(anim: a.anim)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(a.name).font(.headline).foregroundStyle(Pulse.text)
-                                    Text(a.primary + (a.sensitive ? " · " + t("may bother a sensitive area") : "")).font(.footnote).foregroundStyle(Pulse.dim)
-                                    HStack(spacing: 6) {
-                                        if let d = a.diff, let l = a.diffLabel { Badge(text: l, kind: d == "easier" ? "accent" : d == "harder" ? "warn" : "plain") }
-                                        TierBadge(rating: a.rating, showWhy: true)
-                                    }
+                    let same = alts.filter { $0.group != "other" }
+                    let others = alts.filter { $0.group == "other" }
+                    Section {
+                        if same.isEmpty { Text(t("No alternatives with your current equipment.")).foregroundStyle(Pulse.dim) }
+                        ForEach(same) { row($0) }
+                    } header: { Text(t("Same main muscles · easiest first")) }
+                    if !others.isEmpty {
+                        Section {
+                            if showAll { ForEach(others) { row($0) } }
+                            else {
+                                Button { withAnimation(Pulse.spring) { showAll = true } } label: {
+                                    Label(t("Show all exercises ({n})", ["n": others.count]), systemImage: "list.bullet").font(.subheadline.weight(.semibold))
                                 }
                             }
-                        }
+                        } header: { Text(t("Other exercises")) } footer: { Text(t("For an exercise your trainer picked that works other muscles.")) }
                     }
                 } else { ProgressView() }
             }
@@ -596,6 +602,23 @@ struct SwapPicker: View {
         .task {
             guard let e else { return }
             alts = await Core.shared.vm("swapFor", Args.json(e.index))
+        }
+    }
+
+    private func row(_ a: AltEx) -> some View {
+        Button { onPick(a) } label: {
+            HStack(spacing: 12) {
+                AnimThumb(anim: a.anim)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(a.name).font(.headline).foregroundStyle(Pulse.text)
+                    Text(a.primary + (a.sensitive ? " · " + t("may bother a sensitive area") : "")).font(.footnote).foregroundStyle(Pulse.dim)
+                    HStack(spacing: 6) {
+                        if let k = a.kit { Badge(text: k) }
+                        if let d = a.diff, let l = a.diffLabel { Badge(text: l, kind: d == "easier" ? "accent" : d == "harder" ? "warn" : "plain") }
+                        TierBadge(rating: a.rating)
+                    }
+                }
+            }
         }
     }
 }
